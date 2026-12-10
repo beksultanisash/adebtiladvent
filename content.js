@@ -241,4 +241,24 @@ const ADVENT = {
     "Жеңіске жетелейтін жолың ашық болсын!",
     "Сен — ғажайыпсың, мұны ешқашан ұмытпа!",
   ],
+
+  // ===== МУЗЫКА =====
+  // Оқушы кіргенде ойнайтын жаңа жылдық әндер (YouTube).
+  // Жаңа ән қосу: YouTube сілтемесіндегі v= белгісінен кейінгі 11 таңбаны "id"-ге жазыңыз.
+  // Мысалы: https://www.youtube.com/watch?v=E8gmARGvPlI  →  id: "E8gmARGvPlI"
+  music: [
+    { title: "All I Want for Christmas Is You", artist: "Mariah Carey", id: "yXQViqx6GMY" },
+    { title: "Last Christmas", artist: "Wham!", id: "E8gmARGvPlI" },
+    { title: "Жаңа жыл", artist: "Бота Бейсенова", id: "vLHYmmYahq0" },
+    { title: "Jingle Bell Rock", artist: "Bobby Helms", id: "ZnDmmiiFSUU" },
+    { title: "Santa Tell Me", artist: "Ariana Grande", id: "nlR0MkrRklg" },
+    { title: "Новогодняя", artist: "Дискотека Авария", id: "xviBEvbxgZ0" },
+    { title: "Rockin' Around the Christmas Tree", artist: "Brenda Lee", id: "1qYz7rfgLWE" },
+    { title: "It's Beginning to Look a Lot Like Christmas", artist: "Michael Bublé", id: "QJ5DOWPGxwg" },
+    { title: "Жаңа жыл", artist: "Bayansulu, Oljaskhan, Bota Mia, Nurbolkhan", id: "x1QpTyLZRFU" },
+    { title: "Let It Snow! Let It Snow! Let It Snow!", artist: "Frank Sinatra", id: "sE3uRRFVsmc" },
+    { title: "Underneath the Tree", artist: "Kelly Clarkson", id: "EM2Fnp_qnE8" },
+    { title: "Feliz Navidad", artist: "José Feliciano", id: "N8NcQzMQN_U" },
+    { title: "Happy New Year", artist: "ABBA", id: "3Uo0JAUWijM" },
+  ],
 };

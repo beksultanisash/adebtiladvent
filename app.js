@@ -121,11 +121,15 @@
 
     function draw() {
       ctx.clearRect(0, 0, w, h);
+      const day = isDay();
+      ctx.strokeStyle = "rgba(120,150,200,0.35)";
+      ctx.lineWidth = 0.8;
       for (const f of flakes) {
         ctx.beginPath();
         ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(255,255,255," + f.a + ")";
+        ctx.fillStyle = "rgba(255,255,255," + (day ? Math.min(1, f.a + 0.35) : f.a) + ")";
         ctx.fill();
+        if (day) ctx.stroke();
       }
     }
 
@@ -154,6 +158,7 @@
     $("app").hidden = true;
     $("santa").hidden = true;
     $("login").hidden = false;
+    music.hide();
     setTimeout(() => $("nameInput").focus(), 50);
   }
 
@@ -171,6 +176,7 @@
       }
       store.set("advent.name", name);
       enterApp(name);
+      music.start(); // «Кіру» басылды — музыка қосылады
     });
 
     $("logoutBtn").addEventListener("click", () => {
@@ -195,8 +201,10 @@
       startCountdown();
       initWish();
       initModal();
+      initMascot();
     }
     showSanta();
+    music.show();
   }
 
   /* ==========================================================================
@@ -205,7 +213,30 @@
   function renderHeader() {
     const d = now();
     $("todayLabel").textContent = d.getDate() + " " + MONTHS[d.getMonth()] + ", " + WEEKDAYS[d.getDay()];
-    $("seasonKicker").textContent = "Адвент-күнтізбе · " + seasonYear(d);
+  }
+
+  /* ==========================================================================
+     Күндізгі / түнгі режим
+     ========================================================================== */
+  function isDay() {
+    return document.documentElement.dataset.theme === "day";
+  }
+
+  function applyTheme(day) {
+    if (day) document.documentElement.dataset.theme = "day";
+    else delete document.documentElement.dataset.theme;
+    const btn = $("themeBtn");
+    btn.setAttribute("aria-checked", String(day));
+    btn.setAttribute("aria-label", day ? "Түнгі режимге ауысу" : "Күндізгі режимге ауысу");
+  }
+
+  function initTheme() {
+    applyTheme(isDay());
+    $("themeBtn").addEventListener("click", () => {
+      const day = !isDay();
+      applyTheme(day);
+      store.set("advent.theme", day ? "day" : "night");
+    });
   }
 
   /* ==========================================================================
@@ -563,6 +594,222 @@
   }
 
   /* ==========================================================================
+     Жұлдызша кейіпкер
+     ========================================================================== */
+  function initMascot() {
+    const btn = $("mascotBtn");
+    const bubble = $("mascotBubble");
+    const wishes = DATA.wishes && DATA.wishes.length ? DATA.wishes : ["Жаңа жылың құтты болсын!"];
+    let timer;
+    let last = -1;
+
+    btn.addEventListener("click", () => {
+      let i = Math.floor(Math.random() * wishes.length);
+      if (wishes.length > 1 && i === last) i = (i + 1) % wishes.length;
+      last = i;
+      bubble.textContent = wishes[i];
+      bubble.classList.add("show");
+      btn.classList.remove("hop");
+      void btn.offsetWidth;
+      btn.classList.add("hop");
+      clearTimeout(timer);
+      timer = setTimeout(() => bubble.classList.remove("show"), 4500);
+    });
+
+    // Алғашқы кеңес
+    setTimeout(() => {
+      if (bubble.classList.contains("show")) return;
+      bubble.textContent = "Мені басып көр — тілек айтамын! ✨";
+      bubble.classList.add("show");
+      timer = setTimeout(() => bubble.classList.remove("show"), 4000);
+    }, 2500);
+  }
+
+  /* ==========================================================================
+     Музыка (YouTube ойнатқышы)
+     ========================================================================== */
+  const music = (function () {
+    const tracks = (Array.isArray(DATA.music) ? DATA.music : []).filter(
+      (t) => t && typeof t.id === "string" && /^[A-Za-z0-9_-]{11}$/.test(t.id)
+    );
+    const root = $("music");
+    let player = null;
+    let ready = false;
+    let apiRequested = false;
+    let wantPlay = false;
+    let playing = false;
+    let errors = 0;
+    let idx = store.get("advent.track", 0);
+    if (!(idx >= 0 && idx < tracks.length)) idx = 0;
+
+    if (!tracks.length) return { show() {}, hide() {}, start() {} };
+
+    function loadApi() {
+      if (apiRequested) return;
+      apiRequested = true;
+      const prev = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = function () {
+        if (typeof prev === "function") prev();
+        createPlayer();
+      };
+      const s = document.createElement("script");
+      s.src = "https://www.youtube.com/iframe_api";
+      s.async = true;
+      document.head.appendChild(s);
+    }
+
+    function createPlayer() {
+      const vars = { playsinline: 1, rel: 0, modestbranding: 1, controls: 1, fs: 0 };
+      if (/^https?:/.test(location.protocol)) vars.origin = location.origin;
+      player = new YT.Player("ytPlayer", {
+        width: "100%",
+        height: "100%",
+        videoId: tracks[idx].id,
+        playerVars: vars,
+        events: {
+          onReady() {
+            ready = true;
+            player.setVolume(60);
+            if (wantPlay) player.playVideo();
+          },
+          onStateChange(e) {
+            if (e.data === YT.PlayerState.PLAYING) {
+              errors = 0;
+              setPlaying(true);
+            } else if (e.data === YT.PlayerState.PAUSED) {
+              setPlaying(false);
+            } else if (e.data === YT.PlayerState.ENDED) {
+              select(idx + 1);
+            }
+          },
+          onError() {
+            // Ән ашылмаса (мысалы, елде шектелген) — келесісіне өтеміз
+            errors++;
+            if (errors < tracks.length) select(idx + 1);
+            else setPlaying(false);
+          },
+        },
+      });
+    }
+
+    function setPlaying(v) {
+      playing = v;
+      root.classList.toggle("is-playing", v);
+      $("musicToggle").setAttribute("aria-pressed", String(v));
+      $("musicToggle").setAttribute("aria-label", v ? "Музыканы өшіру" : "Музыканы қосу");
+      $("musicPlay").setAttribute("aria-label", v ? "Тоқтату" : "Ойнату");
+    }
+
+    function renderNow() {
+      const t = tracks[idx];
+      $("musicNow").innerHTML = "";
+      const b = document.createElement("strong");
+      b.textContent = t.title;
+      const s = document.createElement("span");
+      s.textContent = t.artist || "";
+      $("musicNow").append(b, s);
+      $("musicList").querySelectorAll("li").forEach((li, i) => {
+        li.classList.toggle("is-current", i === idx);
+      });
+    }
+
+    function play() {
+      wantPlay = true;
+      store.set("advent.music", "on");
+      loadApi();
+      if (ready) player.playVideo();
+    }
+
+    function pause() {
+      wantPlay = false;
+      store.set("advent.music", "off");
+      if (ready) player.pauseVideo();
+      setPlaying(false);
+    }
+
+    function select(i) {
+      idx = (i + tracks.length) % tracks.length;
+      store.set("advent.track", idx);
+      renderNow();
+      wantPlay = true;
+      store.set("advent.music", "on");
+      loadApi();
+      if (ready) player.loadVideoById(tracks[idx].id);
+    }
+
+    function setPanel(open) {
+      root.classList.toggle("is-open", open);
+      $("musicPanel").setAttribute("aria-hidden", String(!open));
+      $("musicListBtn").setAttribute("aria-expanded", String(open));
+    }
+
+    // Тізім
+    const list = $("musicList");
+    tracks.forEach((t, i) => {
+      const li = document.createElement("li");
+      const b = document.createElement("button");
+      b.type = "button";
+      const title = document.createElement("strong");
+      title.textContent = t.title;
+      const artist = document.createElement("span");
+      artist.textContent = t.artist || "";
+      b.append(title, artist);
+      b.addEventListener("click", () => select(i));
+      li.appendChild(b);
+      list.appendChild(li);
+    });
+    renderNow();
+
+    $("musicToggle").addEventListener("click", () => (playing ? pause() : play()));
+    $("musicPlay").addEventListener("click", () => (playing ? pause() : play()));
+    $("musicPrev").addEventListener("click", () => select(idx - 1));
+    $("musicNext").addEventListener("click", () => select(idx + 1));
+    $("musicListBtn").addEventListener("click", () => {
+      loadApi();
+      setPanel(!root.classList.contains("is-open"));
+    });
+    $("musicClose").addEventListener("click", () => setPanel(false));
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && root.classList.contains("is-open")) setPanel(false);
+    });
+
+    // Сайтқа қайта кірген оқушы: браузер дыбысты тек бірінші басудан кейін рұқсат етеді
+    function armFirstGesture() {
+      if (store.get("advent.music", "on") === "off") return;
+      const go = (e) => {
+        document.removeEventListener("pointerdown", go, true);
+        document.removeEventListener("keydown", go, true);
+        if (root.hidden || root.contains(e.target) || wantPlay) return;
+        play();
+      };
+      document.addEventListener("pointerdown", go, true);
+      document.addEventListener("keydown", go, true);
+    }
+
+    let armed = false;
+    return {
+      show() {
+        root.hidden = false;
+        loadApi();
+        if (!armed) {
+          armed = true;
+          armFirstGesture();
+        }
+      },
+      hide() {
+        root.hidden = true;
+        setPanel(false);
+        if (ready) player.pauseVideo();
+        wantPlay = false;
+        setPlaying(false);
+      },
+      start() {
+        if (store.get("advent.music", "on") !== "off") play();
+      },
+    };
+  })();
+
+  /* ==========================================================================
      Хабарлама
      ========================================================================== */
   let toastTimer;
@@ -577,6 +824,7 @@
   /* ==========================================================================
      Бастау
      ========================================================================== */
+  initTheme();
   makeStars();
   startSnow();
   initLogin();

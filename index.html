@@ -9,13 +9,21 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Bad+Script&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=3" />
+  <link rel="stylesheet" href="styles.css?v=4" />
+  <script>
+    /* Таңдалған режимді (күндіз/түн) бет ашылмай тұрып қолданамыз */
+    try { if (JSON.parse(localStorage.getItem("advent.theme")) === "day") document.documentElement.dataset.theme = "day"; } catch (e) {}
+  </script>
 </head>
 <body>
   <!-- Фон: жұлдыздар, ай, қар -->
   <div class="sky" aria-hidden="true">
     <div class="stars" id="stars"></div>
     <div class="moon"></div>
+    <div class="sun"></div>
+    <div class="cloud c1"></div>
+    <div class="cloud c2"></div>
+    <div class="cloud c3"></div>
   </div>
   <canvas id="snow" class="snow" aria-hidden="true"></canvas>
 
@@ -52,15 +60,27 @@
         <span>Сәлем, <strong id="studentName">досым</strong>!</span>
         <button class="pill-link" id="logoutBtn" type="button" title="Атты өзгерту">шығу</button>
       </div>
-      <div class="pill pill-date">
-        <span class="pill-icon" aria-hidden="true">📅</span>
-        <span>Бүгін: <strong id="todayLabel">—</strong></span>
+      <div class="topbar-right">
+        <div class="pill pill-date">
+          <span class="pill-icon" aria-hidden="true">📅</span>
+          <span>Бүгін: <strong id="todayLabel">—</strong></span>
+        </div>
+        <button class="theme-toggle" id="themeBtn" type="button" role="switch" aria-checked="false" aria-label="Күндізгі режим" title="Күндіз / Түн">
+          <span class="tt-track" aria-hidden="true">
+            <span class="tt-label tt-label-day">Күн</span>
+            <span class="tt-label tt-label-night">Түн</span>
+            <span class="tt-thumb">
+              <svg class="tt-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="currentColor"/></svg>
+              <svg class="tt-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="currentColor"/><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 1.5v2.5M12 20v2.5M1.5 12H4M20 12h2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></g></svg>
+            </span>
+          </span>
+        </button>
       </div>
     </header>
 
     <main>
       <section class="hero">
-        <p class="kicker" id="seasonKicker">Адвент-күнтізбе</p>
+        <p class="kicker" id="seasonKicker">Әдебтіл оқушысына арналған адвент-күнтізбе</p>
         <h1 class="title">
           <span class="title-main">Ғажайып желтоқсан</span>
           <span class="title-script script">адвент-күнтізбе</span>
@@ -148,6 +168,14 @@
           <svg class="tree t-right2" viewBox="0 0 100 140"><use href="#pine"/></svg>
           <div class="snowbank"></div>
         </div>
+
+        <!-- Жұлдызша кейіпкер -->
+        <div class="mascot" id="mascot">
+          <p class="mascot-bubble" id="mascotBubble" role="status" aria-live="polite"></p>
+          <button class="mascot-btn" id="mascotBtn" type="button" aria-label="Жұлдызшадан тілек алу">
+            <img src="img/star.png" alt="" width="390" height="648" />
+          </button>
+        </div>
       </section>
     </main>
 
@@ -208,6 +236,50 @@
     </button>
   </aside>
 
+  <!-- ===================== МУЗЫКА ===================== -->
+  <aside class="music" id="music" hidden aria-label="Музыка">
+    <div class="music-panel" id="musicPanel" aria-hidden="true">
+      <div class="music-head">
+        <p class="music-kicker">Жаңа жылдық әуендер</p>
+        <button class="music-x" id="musicClose" type="button" aria-label="Тізімді жабу">×</button>
+      </div>
+      <div class="music-video"><div id="ytPlayer"></div></div>
+      <p class="music-now" id="musicNow">—</p>
+      <div class="music-ctrls">
+        <button class="mc-btn" id="musicPrev" type="button" aria-label="Алдыңғы ән">
+          <svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z" fill="currentColor"/></svg>
+        </button>
+        <button class="mc-btn mc-main" id="musicPlay" type="button" aria-label="Ойнату">
+          <svg class="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15L19.5 12z" fill="currentColor"/></svg>
+          <svg class="i-pause" viewBox="0 0 24 24"><path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z" fill="currentColor"/></svg>
+        </button>
+        <button class="mc-btn" id="musicNext" type="button" aria-label="Келесі ән">
+          <svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z" fill="currentColor"/></svg>
+        </button>
+      </div>
+      <ol class="music-list" id="musicList"></ol>
+    </div>
+    <div class="music-dock">
+      <button class="music-disc" id="musicToggle" type="button" aria-label="Музыканы қосу" aria-pressed="false">
+        <svg class="disc-svg" viewBox="0 0 48 48" aria-hidden="true">
+          <circle cx="24" cy="24" r="23" fill="#1b1730"/>
+          <circle cx="24" cy="24" r="18" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="1"/>
+          <circle cx="24" cy="24" r="14" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="1"/>
+          <path d="M8 16 A18 18 0 0 1 20 6.4" stroke="rgba(255,255,255,.25)" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <circle cx="24" cy="24" r="9" fill="var(--coral)"/>
+          <circle cx="24" cy="24" r="2.4" fill="#1b1730"/>
+        </svg>
+        <span class="disc-off" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9H3z" fill="currentColor"/><path d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </span>
+        <span class="disc-notes" aria-hidden="true"><i>♪</i><i>♫</i><i>♪</i></span>
+      </button>
+      <button class="music-listbtn" id="musicListBtn" type="button" aria-label="Әндер тізімі" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h11M4 11h11M4 16h7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M18 16.5V5l3 1.5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16.5" cy="17" r="2.2" fill="currentColor"/></svg>
+      </button>
+    </div>
+  </aside>
+
   <!-- ===================== КҮН МАТЕРИАЛЫ ===================== -->
   <dialog class="modal" id="dayModal" aria-labelledby="modalTitle">
     <div class="modal-inner">
@@ -245,7 +317,7 @@
     </defs>
   </svg>
 
-  <script src="content.js"></script>
-  <script src="app.js"></script>
+  <script src="content.js?v=4"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>

@@ -1880,3 +1880,795 @@ button {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ==========================================================================
+   Күндізгі / түнгі ауыстырғыш
+   ========================================================================== */
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.theme-toggle {
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  cursor: pointer;
+}
+
+.tt-track {
+  position: relative;
+  display: block;
+  width: 84px;
+  height: 38px;
+  border-radius: 999px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 58% 30%, #fff 0 1px, transparent 1.6px),
+    radial-gradient(circle at 74% 66%, #fff 0 1px, transparent 1.6px),
+    radial-gradient(circle at 88% 36%, #fff 0 0.8px, transparent 1.4px),
+    linear-gradient(180deg, #141c48, #2b2a6a);
+  border: 1px solid var(--card-border);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+  transition: background 0.45s ease;
+}
+
+.tt-label {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  transition: opacity 0.3s ease;
+}
+
+.tt-label-night {
+  right: 11px;
+  color: #d6dcf7;
+}
+
+.tt-label-day {
+  left: 11px;
+  color: #1c4a7c;
+  opacity: 0;
+}
+
+.tt-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #8f7f58;
+  background: radial-gradient(circle at 35% 35%, #fffaf0, #e8dcbe);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), 0 0 12px rgba(255, 240, 200, 0.35);
+  transition: transform 0.45s cubic-bezier(0.3, 1.4, 0.5, 1), background 0.45s ease, color 0.45s ease;
+}
+
+.tt-thumb svg {
+  grid-area: 1 / 1;
+  width: 18px;
+  height: 18px;
+  transition: opacity 0.3s ease, transform 0.45s ease;
+}
+
+.tt-sun {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.5);
+}
+
+.theme-toggle:hover .tt-thumb {
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), 0 0 18px rgba(255, 230, 160, 0.7);
+}
+
+[data-theme="day"] .tt-track {
+  background:
+    radial-gradient(ellipse at 30% 75%, rgba(255, 255, 255, 0.9) 0 7px, transparent 8px),
+    radial-gradient(ellipse at 42% 70%, rgba(255, 255, 255, 0.9) 0 9px, transparent 10px),
+    linear-gradient(180deg, #6ab8f0, #b6e0fb);
+  border-color: rgba(255, 255, 255, 0.9);
+  box-shadow: inset 0 2px 6px rgba(30, 80, 140, 0.3);
+}
+
+[data-theme="day"] .tt-thumb {
+  transform: translateX(46px);
+  color: #e58a00;
+  background: radial-gradient(circle at 35% 35%, #fff6c2, #ffc845);
+  box-shadow: 0 2px 6px rgba(160, 100, 0, 0.35), 0 0 14px rgba(255, 210, 90, 0.8);
+}
+
+[data-theme="day"] .tt-moon {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.5);
+}
+
+[data-theme="day"] .tt-sun {
+  opacity: 1;
+  transform: none;
+}
+
+[data-theme="day"] .tt-label-night { opacity: 0; }
+[data-theme="day"] .tt-label-day { opacity: 1; }
+
+/* ==========================================================================
+   Күндізгі режим
+   ========================================================================== */
+.sun,
+.cloud {
+  display: none;
+}
+
+[data-theme="day"] body {
+  background: linear-gradient(180deg, #7cbdee 0%, #b3dbf7 36%, #e4f2fc 72%, #f5fbff 100%) fixed;
+  background-color: #e4f2fc;
+}
+
+[data-theme="day"] .stars,
+[data-theme="day"] .moon {
+  display: none;
+}
+
+[data-theme="day"] .sun {
+  display: block;
+  position: absolute;
+  top: 90px;
+  left: 6%;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 40%, #fffbe2 0%, #ffe57f 50%, #ffc53d 100%);
+  box-shadow: 0 0 50px 18px rgba(255, 214, 100, 0.5), 0 0 160px 70px rgba(255, 236, 170, 0.35);
+  animation: sun-pulse 6s ease-in-out infinite;
+}
+
+@keyframes sun-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+
+[data-theme="day"] .cloud {
+  display: block;
+  position: absolute;
+  left: 0;
+  width: 200px;
+  height: 56px;
+  border-radius: 60px;
+  background: #fff;
+  opacity: 0.85;
+  animation: drift 150s linear infinite;
+}
+
+.cloud::before,
+.cloud::after {
+  content: "";
+  position: absolute;
+  bottom: 30%;
+  border-radius: 50%;
+  background: inherit;
+}
+
+.cloud::before {
+  left: 14%;
+  width: 46%;
+  height: 150%;
+}
+
+.cloud::after {
+  left: 48%;
+  width: 36%;
+  height: 115%;
+}
+
+[data-theme="day"] .cloud.c1 { top: 16%; animation-delay: -40s; }
+[data-theme="day"] .cloud.c2 { top: 38%; transform: scale(0.7); animation-duration: 190s; animation-delay: -120s; opacity: 0.7; }
+[data-theme="day"] .cloud.c3 { top: 8%; animation-duration: 170s; animation-delay: -95s; opacity: 0.6; }
+
+@keyframes drift {
+  from { transform: translateX(-260px); }
+  to { transform: translateX(calc(100vw + 60px)); }
+}
+
+[data-theme="day"] .kicker,
+[data-theme="day"] .card-label {
+  color: #b05f16;
+}
+
+[data-theme="day"] .modal .kicker {
+  color: #e3c48a;
+}
+
+[data-theme="day"] .title-main {
+  color: #1d2a5c;
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.6), 0 8px 30px rgba(255, 255, 255, 0.7);
+}
+
+[data-theme="day"] .title-script {
+  color: #d9474c;
+  text-shadow: 0 2px 14px rgba(255, 255, 255, 0.8);
+}
+
+[data-theme="day"] .card {
+  color: #1d2a5c;
+  background: rgba(255, 255, 255, 0.62);
+  border-color: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 20px 50px -24px rgba(40, 70, 130, 0.5);
+}
+
+[data-theme="day"] .t-box {
+  background: rgba(255, 255, 255, 0.85);
+  border-color: rgba(29, 42, 92, 0.08);
+  box-shadow: inset 0 -3px 0 rgba(29, 42, 92, 0.06);
+}
+
+[data-theme="day"] .t-num,
+[data-theme="day"] .wish-msg {
+  color: #1d2a5c;
+}
+
+[data-theme="day"] .t-unit {
+  color: #56638f;
+}
+
+[data-theme="day"] .t-sep {
+  color: rgba(224, 138, 40, 0.75);
+}
+
+[data-theme="day"] .celebrate {
+  color: #d9474c;
+}
+
+[data-theme="day"] .card .btn-ghost {
+  background: rgba(255, 255, 255, 0.85);
+  border-color: #e7b45e;
+  color: #a5560f;
+}
+
+[data-theme="day"] .pill {
+  color: #1d2a5c;
+  background: rgba(255, 255, 255, 0.75);
+  border-color: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 6px 18px -8px rgba(40, 70, 130, 0.4);
+}
+
+[data-theme="day"] .pill strong {
+  color: #c2452f;
+}
+
+[data-theme="day"] .pill-link {
+  color: #4d5a85;
+  border-color: rgba(29, 42, 92, 0.2);
+}
+
+[data-theme="day"] .pill-link:hover {
+  color: #1d2a5c;
+}
+
+[data-theme="day"] .section-title {
+  color: #1d2a5c;
+}
+
+[data-theme="day"] .section-sub {
+  color: #3f4c78;
+}
+
+[data-theme="day"] .login-card {
+  color: #1d2a5c;
+  background: rgba(255, 255, 255, 0.8);
+  border-color: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 30px 80px -20px rgba(40, 70, 130, 0.5);
+}
+
+[data-theme="day"] .field-label,
+[data-theme="day"] .login-hint {
+  color: #56638f;
+}
+
+[data-theme="day"] .field input {
+  color: #1d2a5c;
+  background: #fff;
+  border-color: rgba(29, 42, 92, 0.15);
+}
+
+[data-theme="day"] .field input::placeholder {
+  color: rgba(29, 42, 92, 0.4);
+}
+
+[data-theme="day"] .field input:focus {
+  border-color: var(--gold);
+}
+
+[data-theme="day"] .house {
+  filter: drop-shadow(0 30px 40px rgba(40, 70, 130, 0.35));
+}
+
+[data-theme="day"] .roof::before {
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.18) 0 2px, transparent 2px 38px),
+    linear-gradient(180deg, #4d63a3, #3d528f);
+}
+
+[data-theme="day"] .facade {
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.04) 0 2px, transparent 2px 46px),
+    linear-gradient(180deg, #3c5a9e 0%, #2e4683 100%);
+  border-color: #2a3f78;
+}
+
+[data-theme="day"] .snowbank {
+  box-shadow: none;
+}
+
+/* ==========================================================================
+   Жұлдызша кейіпкер
+   ========================================================================== */
+.mascot {
+  position: absolute;
+  z-index: 4;
+  left: calc(50% + clamp(78px, 9vw, 108px));
+  bottom: 22px;
+  width: clamp(86px, 10.5vw, 124px);
+}
+
+.mascot-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.35));
+  animation: mascot-bob 3.6s ease-in-out infinite;
+}
+
+.mascot-btn img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.mascot-btn.hop {
+  animation: mascot-hop 0.6s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+@keyframes mascot-bob {
+  0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+  50% { transform: translateY(-7px) rotate(1.5deg); }
+}
+
+@keyframes mascot-hop {
+  0% { transform: none; }
+  40% { transform: translateY(-24px) rotate(-5deg); }
+  100% { transform: none; }
+}
+
+.mascot-bubble {
+  position: absolute;
+  left: 72%;
+  bottom: 84%;
+  width: 220px;
+  margin: 0;
+  padding: 12px 15px;
+  border-radius: 18px 18px 18px 4px;
+  color: #3b2a1e;
+  background: #fffaf0;
+  font-family: var(--f-display);
+  font-weight: 600;
+  font-size: 18px;
+  line-height: 1.25;
+  text-align: left;
+  box-shadow: 0 14px 30px -10px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  transform: translateY(8px) scale(0.9);
+  transform-origin: 0 100%;
+  transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.3, 1.4, 0.5, 1);
+  pointer-events: none;
+}
+
+.mascot-bubble.show {
+  opacity: 1;
+  transform: none;
+}
+
+/* ==========================================================================
+   Музыка
+   ========================================================================== */
+.music {
+  position: fixed;
+  z-index: 36;
+  left: 16px;
+  bottom: 84px;
+  animation: rise 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) 0.5s both;
+}
+
+.music.is-open {
+  z-index: 45;
+}
+
+.music-dock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.music-disc {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.6), 0 0 0 3px rgba(255, 217, 138, 0.55);
+}
+
+.disc-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+.music.is-playing .disc-svg {
+  animation: spin 3.2s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.disc-off {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(10, 14, 40, 0.5);
+  transition: opacity 0.25s ease;
+}
+
+.disc-off svg {
+  width: 22px;
+  height: 22px;
+}
+
+.music.is-playing .disc-off {
+  opacity: 0;
+}
+
+.disc-notes i {
+  position: absolute;
+  left: 60%;
+  top: 0;
+  font-style: normal;
+  font-size: 17px;
+  color: var(--gold-light);
+  text-shadow: 0 0 6px rgba(255, 217, 138, 0.8);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.music.is-playing .disc-notes i {
+  animation: note-float 2.4s ease-out infinite;
+}
+
+.music.is-playing .disc-notes i:nth-child(2) { animation-delay: 0.8s; left: 20%; }
+.music.is-playing .disc-notes i:nth-child(3) { animation-delay: 1.6s; left: 45%; }
+
+@keyframes note-float {
+  0% { transform: translate(0, 0) rotate(0); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translate(14px, -46px) rotate(18deg); opacity: 0; }
+}
+
+.music-listbtn {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 217, 138, 0.4);
+  color: var(--gold-light);
+  background: linear-gradient(180deg, rgba(36, 48, 106, 0.9), rgba(14, 20, 52, 0.92));
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.music-listbtn svg {
+  width: 22px;
+  height: 22px;
+}
+
+.music-listbtn:hover,
+.music.is-open .music-listbtn {
+  color: #3a2410;
+  background: linear-gradient(180deg, var(--gold-light), var(--gold));
+}
+
+.music-panel {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 12px);
+  width: 300px;
+  max-height: min(560px, calc(100vh - 190px));
+  display: flex;
+  flex-direction: column;
+  padding: 14px 14px 10px;
+  border-radius: 20px;
+  color: var(--cream);
+  background: linear-gradient(180deg, #24306a 0%, #151e46 100%);
+  border: 1px solid rgba(255, 217, 138, 0.28);
+  box-shadow: 0 30px 60px -16px rgba(0, 0, 0, 0.75);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(12px) scale(0.97);
+  transform-origin: 0 100%;
+  transition: opacity 0.25s ease, transform 0.3s ease, visibility 0s linear 0.3s;
+}
+
+.music.is-open .music-panel {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+
+.music-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.music-kicker {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #e3c48a;
+}
+
+.music-x {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  font-size: 22px;
+  line-height: 1;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+}
+
+.music-x:hover {
+  color: var(--cream);
+}
+
+.music-video {
+  position: relative;
+  flex: none;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #000;
+}
+
+.music-video iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.music-now {
+  margin: 10px 2px 0;
+  min-height: 2.6em;
+}
+
+.music-now strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.music-now span {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.music-ctrls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: 8px 0 10px;
+}
+
+.mc-btn {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: var(--cream);
+  background: rgba(255, 255, 255, 0.06);
+  cursor: pointer;
+}
+
+.mc-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.mc-btn svg {
+  grid-area: 1 / 1;
+  width: 18px;
+  height: 18px;
+}
+
+.mc-main {
+  width: 50px;
+  height: 50px;
+  border: 0;
+  color: #3a2410;
+  background: linear-gradient(180deg, var(--gold-light), var(--gold));
+  box-shadow: 0 8px 20px -8px rgba(242, 177, 76, 0.8);
+}
+
+.mc-main:hover {
+  background: linear-gradient(180deg, #ffe3a6, var(--gold-light));
+}
+
+.mc-main svg {
+  width: 22px;
+  height: 22px;
+}
+
+.mc-main .i-pause,
+.music.is-playing .mc-main .i-play {
+  display: none;
+}
+
+.music.is-playing .mc-main .i-pause {
+  display: block;
+}
+
+.music-list {
+  flex: 1;
+  min-height: 0;
+  margin: 0 -6px;
+  padding: 6px 0 0;
+  list-style: none;
+  overflow-y: auto;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  counter-reset: track;
+}
+
+.music-list li {
+  counter-increment: track;
+}
+
+.music-list button {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  column-gap: 8px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 10px;
+  text-align: left;
+  background: none;
+  cursor: pointer;
+}
+
+.music-list button::before {
+  content: counter(track);
+  grid-row: span 2;
+  align-self: center;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.music-list button:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.music-list strong {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.music-list span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.music-list .is-current button {
+  background: rgba(255, 217, 138, 0.12);
+}
+
+.music-list .is-current strong {
+  color: var(--gold-light);
+}
+
+.music-list .is-current button::before {
+  content: "♪";
+  font-size: 15px;
+  color: var(--gold-light);
+}
+
+/* ---------- Жаңа элементтердің мобиль нұсқасы ---------- */
+@media (max-width: 640px) {
+  .topbar-right {
+    gap: 8px;
+  }
+  .tt-track {
+    width: 70px;
+    height: 34px;
+  }
+  .tt-thumb {
+    width: 26px;
+    height: 26px;
+  }
+  .tt-thumb svg {
+    width: 16px;
+    height: 16px;
+  }
+  .tt-label {
+    font-size: 11px;
+  }
+  .tt-label-night { right: 8px; }
+  .tt-label-day { left: 8px; }
+  [data-theme="day"] .tt-thumb {
+    transform: translateX(36px);
+  }
+  [data-theme="day"] .sun {
+    top: 70px;
+    width: 58px;
+    height: 58px;
+  }
+  .mascot {
+    left: calc(50% - 128px);
+    bottom: 16px;
+    width: 66px;
+  }
+  .mascot-bubble {
+    width: 170px;
+    font-size: 15px;
+  }
+  .music {
+    left: 10px;
+    bottom: 58px;
+  }
+  .music-disc {
+    width: 48px;
+    height: 48px;
+  }
+  .music-listbtn {
+    width: 38px;
+    height: 38px;
+  }
+  .music-panel {
+    width: min(300px, calc(100vw - 20px));
+    max-height: calc(100vh - 150px);
+  }
+}
