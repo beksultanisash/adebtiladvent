@@ -207,7 +207,10 @@
       initModal();
       initMascot();
       initReply();
+      initCertificate();
+      initWishSky();
     }
+    updateProgress(false);
     showSanta();
     music.show();
     updateStreak();
@@ -472,6 +475,7 @@
   /* ==========================================================================
      Google кестесі: материалдар, хаттар, кірулер
      ========================================================================== */
+  let wallWishes = []; // «Тілектер аспанындағы» мақұлданған тілектер
   const SHEET_URL = (function () {
     const u = typeof DATA.sheetUrl === "string" ? DATA.sheetUrl.trim() : "";
     if (/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)) return u;
@@ -484,6 +488,8 @@
     if (!SHEET_URL) return;
     const cached = store.get("advent.sheetDays", null);
     if (cached && typeof cached === "object" && !Array.isArray(cached)) DATA.days = cached;
+    const cachedWishes = store.get("advent.sheetWishes", []);
+    if (Array.isArray(cachedWishes)) wallWishes = cachedWishes;
 
     const ctrl = typeof AbortController === "function" ? new AbortController() : null;
     const timer = setTimeout(() => ctrl && ctrl.abort(), 15000);
@@ -493,6 +499,11 @@
         if (j && j.ok && j.days && typeof j.days === "object" && !Array.isArray(j.days)) {
           DATA.days = j.days;
           store.set("advent.sheetDays", j.days);
+        }
+        if (j && j.ok && Array.isArray(j.wishes)) {
+          wallWishes = j.wishes;
+          store.set("advent.sheetWishes", j.wishes);
+          renderSky();
         }
       })
       .catch(() => { /* кесте ашылмаса — content.js немесе соңғы сақталған нұсқа */ })
@@ -608,6 +619,7 @@
       store.set(seenKey(), seen);
     }
     document.querySelectorAll('[data-day="' + day + '"]').forEach((el) => el.classList.add("is-seen"));
+    updateProgress(true);
   }
 
   function dayStateClasses(el, day, d, seen) {
@@ -1123,6 +1135,422 @@
       },
     };
   })();
+
+  /* ==========================================================================
+     Прогресс және сертификат
+     ========================================================================== */
+  let certPending = false; // 31-терезе жаңа ғана ашылды — модал жабылғанда құттықтаймыз
+
+  function seenTotal() {
+    return new Set(getSeen().filter((d) => Number.isInteger(d) && d >= 1 && d <= TOTAL_DAYS)).size;
+  }
+
+  function updateProgress(fromClick) {
+    const n = seenTotal();
+    const done = n >= TOTAL_DAYS;
+    const wasDone = !$("certBtn").hidden;
+    $("progressNum").textContent = n + " / " + TOTAL_DAYS;
+    $("progressFill").style.width = (n / TOTAL_DAYS) * 100 + "%";
+    $("progressBar").setAttribute("aria-valuenow", n);
+    $("progress").classList.toggle("is-done", done);
+    $("certBtn").hidden = !done;
+    $("progressHint").textContent = done
+      ? "Барлық 31 терезе ашылды! Сертификатың дайын 🎉"
+      : n === 0
+        ? "31 терезенің бәрін ашсаң — атыңа сертификат аласың! 🎓"
+        : "Сертификатқа дейін тағы " + (TOTAL_DAYS - n) + " терезе қалды 🎓";
+    if (done && fromClick && !wasDone) certPending = true;
+  }
+
+  function initCertificate() {
+    const modal = $("certModal");
+    const input = $("certName");
+    let url = "";
+    let blob = null;
+    let timer;
+
+    function certName() {
+      const v = input.value.trim().replace(/\s+/g, " ");
+      return v || currentName();
+    }
+
+    function refresh() {
+      drawCertificate(certName()).then((canvas) =>
+        canvas.toBlob((b) => {
+          if (!b) return;
+          blob = b;
+          if (url) URL.revokeObjectURL(url);
+          url = URL.createObjectURL(b);
+          $("certPreview").src = url;
+        }, "image/png")
+      );
+    }
+
+    $("certBtn").addEventListener("click", () => {
+      input.value = store.get("advent.certName", "") || currentName();
+      refresh();
+      if (typeof modal.showModal === "function") modal.showModal();
+      else modal.setAttribute("open", "");
+    });
+    $("certClose").addEventListener("click", () => modal.close());
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) modal.close();
+    });
+    input.addEventListener("input", () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        store.set("advent.certName", input.value.trim());
+        refresh();
+      }, 350);
+    });
+
+    const fileName = () => "Adebtil-sertifikat-" + certName().replace(/[^\p{L}\p{N}]+/gu, "-") + ".png";
+
+    $("certDownload").addEventListener("click", () => {
+      if (!url) return;
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName();
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    });
+
+    if (navigator.share && navigator.canShare) {
+      $("certShare").hidden = false;
+      $("certShare").addEventListener("click", () => {
+        if (!blob) return;
+        const file = new File([blob], fileName(), { type: "image/png" });
+        if (!navigator.canShare({ files: [file] })) return showToast("Бұл құрылғыда бөлісу мүмкін емес — жүктеп ал 🙂");
+        navigator.share({ files: [file], title: "Әдебтіл адвент-марафоны" }).catch(() => {});
+      });
+    }
+
+    // 31-терезе ашылып, модал жабылған соң — құттықтау
+    $("dayModal").addEventListener("close", () => {
+      if (!certPending) return;
+      certPending = false;
+      const btn = $("certBtn");
+      btn.scrollIntoView({ block: "center", behavior: reduceMotion ? "auto" : "smooth" });
+      setTimeout(() => {
+        burst(btn);
+        showToast("🎓 Барлық 31 терезе ашылды! Сертификатыңды ал!");
+      }, 600);
+    });
+  }
+
+  let certAssets = null;
+  function loadCertAssets() {
+    if (certAssets) return certAssets;
+    const img = (src) =>
+      new Promise((res) => {
+        const i = new Image();
+        i.onload = () => res(i);
+        i.onerror = () => res(null);
+        i.src = src;
+      });
+    const fonts = document.fonts
+      ? Promise.all([
+          document.fonts.load('600 96px "Cormorant Garamond"', "СЕРТИФИКАТ"),
+          document.fonts.load('500 40px "Cormorant Garamond"', "Әдебтіл"),
+          document.fonts.load('100px "Bad Script"', "Әәғқңөұүһі"),
+          document.fonts.load('800 26px "Nunito"', "ӘДЕБТІЛ"),
+        ]).catch(() => {})
+      : Promise.resolve();
+    certAssets = Promise.all([img("img/star.png"), img("img/logo.png"), fonts]);
+    return certAssets;
+  }
+
+  function drawCertificate(name) {
+    return loadCertAssets().then(([star, logo]) => {
+      const W = 1600, H = 1130;
+      const c = document.createElement("canvas");
+      c.width = W;
+      c.height = H;
+      const x = c.getContext("2d");
+      const CX = 680; // мәтін ортасы (оң жақта — жұлдызша)
+      let seed = 11;
+      const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+      let g = x.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, "#2d2560");
+      g.addColorStop(0.5, "#16204c");
+      g.addColorStop(1, "#0b1230");
+      x.fillStyle = g;
+      x.fillRect(0, 0, W, H);
+      for (let i = 0; i < 160; i++) {
+        x.globalAlpha = 0.2 + rnd() * 0.6;
+        x.fillStyle = "#fff";
+        x.beginPath();
+        x.arc(rnd() * W, rnd() * H, rnd() < 0.1 ? 1.8 : 1, 0, 7);
+        x.fill();
+      }
+      x.globalAlpha = 1;
+      g = x.createRadialGradient(1330, 640, 20, 1330, 640, 420);
+      g.addColorStop(0, "rgba(255,198,109,0.28)");
+      g.addColorStop(1, "rgba(255,198,109,0)");
+      x.fillStyle = g;
+      x.fillRect(800, 150, 800, 980);
+
+      // Алтын жиек
+      const gold = x.createLinearGradient(0, 0, W, H);
+      gold.addColorStop(0, "#ffe3a3");
+      gold.addColorStop(0.5, "#f2b14c");
+      gold.addColorStop(1, "#ffd98a");
+      x.strokeStyle = gold;
+      x.lineWidth = 5;
+      x.beginPath();
+      x.roundRect(36, 36, W - 72, H - 72, 28);
+      x.stroke();
+      x.lineWidth = 1.5;
+      x.beginPath();
+      x.roundRect(54, 54, W - 108, H - 108, 20);
+      x.stroke();
+      x.fillStyle = gold;
+      x.font = '40px "Cormorant Garamond", serif';
+      x.textAlign = "center";
+      [[84, 100], [W - 84, 100], [84, H - 68], [W - 84, H - 68]].forEach(([px, py]) => x.fillText("❄", px, py));
+
+      // Логотип
+      if (logo) {
+        const lh = 46, lw = (lh * logo.width) / logo.height;
+        x.drawImage(logo, CX - lw / 2, 96, lw, lh);
+      }
+
+      // Тақырып
+      x.fillStyle = gold;
+      x.font = '600 104px "Cormorant Garamond", serif';
+      x.letterSpacing = "16px";
+      x.shadowColor = "rgba(242,177,76,0.45)";
+      x.shadowBlur = 30;
+      x.fillText("СЕРТИФИКАТ", CX + 8, 262);
+      x.shadowBlur = 0;
+      x.letterSpacing = "6px";
+      x.fillStyle = "#e3c48a";
+      x.font = '800 24px "Nunito", sans-serif';
+      x.fillText("ӘДЕБТІЛ АДВЕНТ-МАРАФОНЫ · " + seasonYear(now()), CX + 3, 316);
+      x.letterSpacing = "0px";
+
+      x.fillStyle = "#b9c0dc";
+      x.font = '600 28px "Nunito", sans-serif';
+      x.fillText("Осы сертификат беріледі", CX, 410);
+
+      // Аты-жөні
+      let size = 112;
+      x.font = size + 'px "Bad Script", cursive';
+      while (x.measureText(name).width > 980 && size > 54) {
+        size -= 4;
+        x.font = size + 'px "Bad Script", cursive';
+      }
+      x.fillStyle = "#fff6dc";
+      x.shadowColor = "rgba(255,210,120,0.6)";
+      x.shadowBlur = 26;
+      x.fillText(name, CX, 540);
+      x.shadowBlur = 0;
+      g = x.createLinearGradient(CX - 460, 0, CX + 460, 0);
+      g.addColorStop(0, "rgba(242,177,76,0)");
+      g.addColorStop(0.5, "rgba(242,177,76,1)");
+      g.addColorStop(1, "rgba(242,177,76,0)");
+      x.fillStyle = g;
+      x.fillRect(CX - 460, 574, 920, 2);
+
+      x.fillStyle = "#f3ead3";
+      x.font = '500 38px "Cormorant Garamond", serif';
+      x.fillText("адвент-күнтізбенің барлық отыз бір терезесін ашып,", CX, 660);
+      x.fillText("желтоқсан марафонын табанды түрде аяқтағаны үшін", CX, 712);
+
+      // Күні мен қолы
+      const d = now();
+      const dateText = d.getDate() + " " + MONTHS[d.getMonth()] + " " + d.getFullYear();
+      const foot = (cx, label, value, script) => {
+        x.fillStyle = "rgba(242,177,76,0.8)";
+        x.fillRect(cx - 150, 930, 300, 1.5);
+        x.fillStyle = "#b9c0dc";
+        x.font = '700 20px "Nunito", sans-serif';
+        x.letterSpacing = "3px";
+        x.fillText(label, cx, 966);
+        x.letterSpacing = "0px";
+        x.fillStyle = "#fff6dc";
+        x.font = script ? '44px "Bad Script", cursive' : '700 30px "Nunito", sans-serif';
+        x.fillText(value, cx, 912);
+      };
+      foot(CX - 250, "КҮНІ", dateText, false);
+      foot(CX + 250, "ӘДЕБТІЛ ҰСТАЗДАРЫ", "Әдебтіл", true);
+
+      // Жұлдызша
+      if (star) {
+        const sh = 620, sw = (sh * star.width) / star.height;
+        x.shadowColor = "rgba(0,0,0,0.45)";
+        x.shadowBlur = 28;
+        x.shadowOffsetY = 14;
+        x.drawImage(star, 1330 - sw / 2, 1010 - sh, sw, sh);
+        x.shadowColor = "transparent";
+      }
+      return c;
+    });
+  }
+
+  /* ==========================================================================
+     Тілектер аспаны
+     ========================================================================== */
+  let skyReady = false;
+  const STREAMS = ["01", "11", "21", "31", "41", "51"];
+  const SPARK_COLORS = ["#ffd98a", "#ffc66d", "#9ad1ff", "#f08a80", "#8fe3a8", "#ffffff", "#d8b4ff"];
+
+  function cleanWish(w) {
+    if (!w || typeof w !== "object") return null;
+    const s = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+    const out = { name: s(w.name, 60), stream: s(w.stream, 4), curator: s(w.curator, 60), text: s(w.text, 300) };
+    return out.text ? out : null;
+  }
+
+  function myWishes() {
+    const v = store.get("advent.myWishes", []);
+    return Array.isArray(v) ? v.map(cleanWish).filter(Boolean) : [];
+  }
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function renderSky() {
+    if (!skyReady) return;
+    const box = $("skyBox");
+    box.querySelectorAll(".spark").forEach((s) => s.remove());
+
+    const approved = wallWishes.map(cleanWish).filter(Boolean);
+    const seenKeys = new Set(approved.map((w) => w.name + "|" + w.text));
+    const mine = myWishes().filter((w) => !seenKeys.has(w.name + "|" + w.text)).map((w) => Object.assign({ mine: true }, w));
+    const list = shuffle(approved).slice(0, 90).concat(mine);
+    $("skyEmpty").hidden = list.length > 0;
+
+    // Ұшқындар бір-бірінің үстіне түспейтіндей орналастырамыз
+    const placed = [];
+    list.forEach((w, i) => {
+      let px = 0, py = 0;
+      for (let t = 0; t < 25; t++) {
+        px = 4 + Math.random() * 92;
+        py = 8 + Math.random() * 80;
+        if (placed.every(([qx, qy]) => Math.hypot(qx - px, (qy - py) * 0.6) > 7)) break;
+      }
+      placed.push([px, py]);
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "spark" + (w.mine ? " is-mine" : "");
+      b.setAttribute("aria-label", w.mine ? "Сенің тілегің (тексерілуде)" : "Тілекті оқу");
+      b.style.left = px + "%";
+      b.style.top = py + "%";
+      b.style.setProperty("--c", w.mine ? "#ffd98a" : SPARK_COLORS[i % SPARK_COLORS.length]);
+      b.style.setProperty("--s", (w.mine ? 30 : 16 + Math.random() * 14).toFixed(0) + "px");
+      b.style.setProperty("--dur", (5 + Math.random() * 5).toFixed(1) + "s");
+      b.style.setProperty("--delay", (-Math.random() * 8).toFixed(1) + "s");
+      b.addEventListener("click", () => openWish(w));
+      box.appendChild(b);
+    });
+  }
+
+  function openWish(w) {
+    $("wvText").textContent = "«" + w.text + "»";
+    $("wvName").textContent = w.name || "Белгісіз дос";
+    $("wvStream").textContent = w.stream || "—";
+    $("wvCurator").textContent = w.curator || "—";
+    $("wvPending").hidden = !w.mine;
+    const m = $("wishViewModal");
+    if (typeof m.showModal === "function") m.showModal();
+    else m.setAttribute("open", "");
+  }
+
+  function initWishSky() {
+    if (!SHEET_URL) return;
+    $("wishSky").hidden = false;
+    skyReady = true;
+    renderSky();
+
+    const formModal = $("wishFormModal");
+    const viewModal = $("wishViewModal");
+    const f = { name: $("wfName"), stream: $("wfStream"), curator: $("wfCurator"), text: $("wfText") };
+    const status = $("wfStatus");
+    const send = $("wfSend");
+    const MAX_PER_DAY = 3;
+
+    function setStatus(msg, kind) {
+      status.textContent = msg;
+      status.className = "reply-status" + (kind ? " is-" + kind : "");
+    }
+
+    [formModal, viewModal].forEach((m) =>
+      m.addEventListener("click", (e) => {
+        if (e.target === m) m.close();
+      })
+    );
+    $("wishFormClose").addEventListener("click", () => formModal.close());
+    $("wishViewClose").addEventListener("click", () => viewModal.close());
+
+    $("wishWallBtn").addEventListener("click", () => {
+      const p = store.get("advent.wishProfile", {}) || {};
+      f.name.value = f.name.value || p.name || "";
+      f.stream.value = STREAMS.includes(p.stream) ? p.stream : f.stream.value;
+      f.curator.value = f.curator.value || p.curator || "";
+      setStatus("", "");
+      Object.values(f).forEach((el) => el.classList.remove("is-invalid"));
+      if (typeof formModal.showModal === "function") formModal.showModal();
+      else formModal.setAttribute("open", "");
+      setTimeout(() => (f.name.value ? f.text : f.name).focus(), 60);
+    });
+
+    f.text.addEventListener("input", () => ($("wfCount").textContent = f.text.value.length + " / 300"));
+    Object.values(f).forEach((el) => el.addEventListener("input", () => el.classList.remove("is-invalid")));
+
+    $("wishForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const v = {
+        name: f.name.value.trim().replace(/\s+/g, " "),
+        stream: f.stream.value,
+        curator: f.curator.value.trim().replace(/\s+/g, " "),
+        text: f.text.value.trim(),
+      };
+      const bad = [];
+      if (v.name.length < 2) bad.push(f.name);
+      if (!STREAMS.includes(v.stream)) bad.push(f.stream);
+      if (v.curator.length < 2) bad.push(f.curator);
+      if (v.text.length < 3) bad.push(f.text);
+      if (bad.length) {
+        bad.forEach((el) => el.classList.add("is-invalid"));
+        bad[0].focus();
+        setStatus("Барлық өрісті толтыршы: аты-жөнің, ағымың, кураторың және тілегің.", "error");
+        return;
+      }
+
+      const today = isoDay(new Date());
+      const sent = store.get("advent.wishesSent", {}) || {};
+      const sentToday = sent.day === today ? +sent.n || 0 : 0;
+      if (sentToday >= MAX_PER_DAY) {
+        setStatus("Бүгін " + MAX_PER_DAY + " тілек жібердің. Ертең тағы жаза аласың! ✨", "error");
+        return;
+      }
+
+      send.disabled = true;
+      setStatus("Тілегің аспанға ұшып барады… 🚀", "");
+      postSheet(Object.assign({ type: "wish" }, v))
+        .then(() => {
+          store.set("advent.wishesSent", { day: today, n: sentToday + 1 });
+          store.set("advent.wishProfile", { name: v.name, stream: v.stream, curator: v.curator });
+          store.set("advent.myWishes", myWishes().concat([v]).slice(-5));
+          f.text.value = "";
+          $("wfCount").textContent = "0 / 300";
+          renderSky();
+          setStatus("Тілегің жіберілді! Ұстаз тексерген соң аспанда барлығына көрінеді ✨", "ok");
+          setTimeout(() => formModal.open && formModal.close(), 2800);
+        })
+        .catch(() => setStatus("Жіберілмей қалды 😔 Интернетті тексеріп, қайта көр.", "error"))
+        .finally(() => (send.disabled = false));
+    });
+  }
 
   /* ==========================================================================
      Хабарлама

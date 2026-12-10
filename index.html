@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Bad+Script&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=6" />
+  <link rel="stylesheet" href="styles.css?v=7" />
   <script>
     /* Таңдалған режимді (күндіз/түн) бет ашылмай тұрып қолданамыз */
     try { if (JSON.parse(localStorage.getItem("advent.theme")) === "day") document.documentElement.dataset.theme = "day"; } catch (e) {}
@@ -159,10 +159,32 @@
         </div>
       </section>
 
+      <!-- ===================== ТІЛЕКТЕР АСПАНЫ ===================== -->
+      <section class="wish-sky" id="wishSky" aria-labelledby="wishSkyTitle" hidden>
+        <h2 id="wishSkyTitle" class="section-title">Тілектер аспаны</h2>
+        <p class="section-sub">Әр ұшқын — бір оқушының тілегі. Ұшқынды басып, кімнің тілегі екенін оқы!</p>
+        <div class="sky-box" id="skyBox">
+          <p class="sky-empty" id="skyEmpty">Әзірге аспан бос. Бірінші болып тілек қалдыр! ✨</p>
+        </div>
+        <button class="btn btn-gold" id="wishWallBtn" type="button">✨ Тілек қалдыру</button>
+      </section>
+
       <!-- ===================== ҮЙ: 31 ТЕРЕЗЕ ===================== -->
       <section class="house-wrap" aria-labelledby="houseTitle">
         <h2 id="houseTitle" class="section-title">Әр терезе — бір күн</h2>
         <p class="section-sub">Өткен күндердің терезелері жанып тұр. Алдағылары өз күнінде ашылады.</p>
+
+        <div class="progress" id="progress">
+          <div class="progress-top">
+            <span>Ашылған терезелер</span>
+            <strong id="progressNum">0 / 31</strong>
+          </div>
+          <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="31" aria-valuenow="0" aria-labelledby="progressHint" id="progressBar">
+            <span class="progress-fill" id="progressFill"></span>
+          </div>
+          <p class="progress-hint" id="progressHint">31 терезенің бәрін ашсаң — атыңа сертификат аласың! 🎓</p>
+          <button class="btn btn-gold cert-btn" id="certBtn" type="button" hidden>🎓 Сертификатымды алу</button>
+        </div>
 
         <div class="house">
           <div class="chimney" aria-hidden="true">
@@ -318,6 +340,74 @@
     </div>
   </dialog>
 
+  <!-- ===================== СЕРТИФИКАТ ===================== -->
+  <dialog class="modal cert-modal" id="certModal" aria-labelledby="certTitle">
+    <div class="modal-inner">
+      <button class="modal-close" id="certClose" type="button" aria-label="Жабу">×</button>
+      <p class="kicker">Құттықтаймыз!</p>
+      <h3 class="modal-title" id="certTitle">Сенің сертификатың</h3>
+      <img class="cert-preview" id="certPreview" alt="Сертификат" />
+      <label class="field cert-field">
+        <span class="field-label">Сертификаттағы аты-жөнің</span>
+        <input id="certName" type="text" maxlength="40" autocomplete="name" />
+      </label>
+      <div class="cert-actions">
+        <button class="btn btn-gold" id="certDownload" type="button">⬇️ Жүктеп алу</button>
+        <button class="btn btn-ghost" id="certShare" type="button" hidden>📤 Бөлісу</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ===================== ТІЛЕК ҚАЛДЫРУ ===================== -->
+  <dialog class="modal wish-form-modal" id="wishFormModal" aria-labelledby="wishFormTitle">
+    <form class="modal-inner wish-form" id="wishForm" novalidate>
+      <button class="modal-close" id="wishFormClose" type="button" aria-label="Жабу">×</button>
+      <p class="kicker">Тілектер аспаны</p>
+      <h3 class="modal-title" id="wishFormTitle">Тілегіңді аспанға жібер ✨</h3>
+      <label class="field">
+        <span class="field-label">Аты-жөнің *</span>
+        <input id="wfName" type="text" maxlength="60" required autocomplete="name" placeholder="Мысалы: Айгерім Серікова" />
+      </label>
+      <div class="wf-row">
+        <label class="field">
+          <span class="field-label">Ағымың *</span>
+          <select id="wfStream" required>
+            <option value="">Таңда</option>
+            <option>01</option><option>11</option><option>21</option>
+            <option>31</option><option>41</option><option>51</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="field-label">Кураторың *</span>
+          <input id="wfCurator" type="text" maxlength="60" required placeholder="Куратордың аты" />
+        </label>
+      </div>
+      <label class="field">
+        <span class="field-label">Тілегің *</span>
+        <textarea id="wfText" maxlength="300" rows="4" required placeholder="Барлығымызға…"></textarea>
+        <span class="wf-count" id="wfCount">0 / 300</span>
+      </label>
+      <p class="wf-note">Тілегің ұстаз тексергеннен кейін аспанда ұшқын болып жанады.</p>
+      <p class="reply-status" id="wfStatus" role="status" aria-live="polite"></p>
+      <button class="btn btn-gold wf-send" id="wfSend" type="submit">Аспанға жіберу 🚀</button>
+    </form>
+  </dialog>
+
+  <!-- ===================== ТІЛЕКТІ ОҚУ ===================== -->
+  <dialog class="modal wish-view-modal" id="wishViewModal" aria-labelledby="wvName">
+    <div class="modal-inner wish-view">
+      <button class="modal-close" id="wishViewClose" type="button" aria-label="Жабу">×</button>
+      <div class="wv-star" aria-hidden="true">✦</div>
+      <p class="wv-text" id="wvText"></p>
+      <p class="wv-name script" id="wvName"></p>
+      <div class="wv-meta">
+        <span class="wv-chip">Ағымы: <strong id="wvStream"></strong></span>
+        <span class="wv-chip">Куратор: <strong id="wvCurator"></strong></span>
+      </div>
+      <p class="wv-pending" id="wvPending" hidden>Бұл — сенің тілегің. Ұстаз тексергеннен кейін барлығына көрінеді.</p>
+    </div>
+  </dialog>
+
   <!-- ===================== АЯЗ АТАҒА ХАТ ===================== -->
   <dialog class="modal reply-modal" id="replyModal" aria-labelledby="replyTitle">
     <form class="modal-inner reply-form" id="replyForm" method="dialog">
@@ -369,7 +459,7 @@
     </defs>
   </svg>
 
-  <script src="content.js?v=6"></script>
-  <script src="app.js?v=6"></script>
+  <script src="content.js?v=7"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>

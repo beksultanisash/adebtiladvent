@@ -6,6 +6,11 @@
      • «Хаттар» парағы       ← оқушылардың Аяз Атаға жазған хаттары
      • «Кірулер» парағы      ← сайтқа кірулер (аты жазылмайды)
      • «Статистика» парағы   — қанша оқушы кіргенінің қорытындысы
+     • «Тілектер» парағы     ← «Тілектер аспанына» жазылған тілектер.
+                               «Көрсету» ұяшығына ✓ қойылған тілек қана сайтта шығады.
+
+   Кодты жаңартқанда: Deploy → Manage deployments → ✏️ → Version: New version → Deploy
+   (сайттағы сілтеме өзгермейді).
 
    Орнату (бір рет):
      1. Кестеде: Кеңейтімдер (Extensions) → Apps Script.
@@ -20,6 +25,10 @@ var SHEET_MATERIALS = "Материалдар";
 var SHEET_LETTERS = "Хаттар";
 var SHEET_VISITS = "Кірулер";
 var SHEET_STATS = "Статистика";
+var SHEET_WISHES = "Тілектер";
+
+var WISH_HEADERS = ["Уақыт", "Аты-жөні", "Ағымы", "Куратор", "Тілек", "Көрсету"];
+var STREAMS = ["01", "11", "21", "31", "41", "51"];
 
 var MATERIAL_HEADERS = ["Күн (1–31)", "Күн тақырыбы", "Күн мәтіні", "Түрі", "Материал атауы", "Сілтеме", "Қосымша жазба"];
 var TYPE_CHOICES = ["тест", "pdf", "гайд", "бейне", "сілтеме"];
@@ -59,7 +68,7 @@ function doGet() {
   var cache = CacheService.getScriptCache();
   var body = cache.get("days");
   if (!body) {
-    body = JSON.stringify({ ok: true, days: readMaterials_() });
+    body = JSON.stringify({ ok: true, days: readMaterials_(), wishes: readWishes_() });
     try { cache.put("days", body, 60); } catch (err) { /* тым үлкен болса — кэшсіз */ }
   }
   return ContentService.createTextOutput(body).setMimeType(ContentService.MimeType.JSON);
@@ -89,7 +98,21 @@ function readMaterials_() {
   return days;
 }
 
-/* ---------- Сайт хат немесе кіру туралы хабар жібереді ---------- */
+/* Ұстаз «Көрсету» белгісін қойған тілектер ғана (соңғы 300) */
+function readWishes_() {
+  var sh = SpreadsheetApp.getActive().getSheetByName(SHEET_WISHES);
+  if (!sh || sh.getLastRow() < 2) return [];
+  var rows = sh.getRange(2, 1, sh.getLastRow() - 1, WISH_HEADERS.length).getDisplayValues();
+  var list = [];
+  for (var r = rows.length - 1; r >= 0 && list.length < 300; r--) {
+    var row = rows[r].map(function (v) { return String(v).trim(); });
+    if (row[5].toUpperCase() !== "TRUE" || !row[4]) continue;
+    list.push({ name: row[1], stream: row[2].replace(/^'/, ""), curator: row[3], text: row[4] });
+  }
+  return list;
+}
+
+/* ---------- Сайт хат, тілек немесе кіру туралы хабар жібереді ---------- */
 function doPost(e) {
   var data;
   try {
@@ -104,6 +127,16 @@ function doPost(e) {
     var text = clean_(data.text, 800);
     if (!text) return json_({ ok: false });
     getSheet_(SHEET_LETTERS, ["Уақыт", "Оқушы аты", "Хат"]).appendRow([now, clean_(data.name, 40), text]);
+    return json_({ ok: true });
+  }
+
+  if (data.type === "wish") {
+    var wName = clean_(data.name, 60);
+    var wStream = String(data.stream || "").trim();
+    var wCurator = clean_(data.curator, 60);
+    var wText = clean_(data.text, 300);
+    if (!wName || !wCurator || !wText || STREAMS.indexOf(wStream) === -1) return json_({ ok: false });
+    getSheet_(SHEET_WISHES, WISH_HEADERS).appendRow([now, wName, wStream, wCurator, wText, false]);
     return json_({ ok: true });
   }
 
@@ -135,8 +168,23 @@ function getSheet_(name, headers) {
     sh.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight("bold").setBackground("#fde7c4");
     sh.setFrozenRows(1);
     if (name === SHEET_VISITS) sh.getRange("B:B").setNumberFormat("@");
+    if (name === SHEET_WISHES) prepareWishes_(sh);
   }
   return sh;
+}
+
+function prepareWishes_(sh) {
+  sh.getRange("C:C").setNumberFormat("@"); // «01» ағымы 1 болып кетпес үшін
+  // Ұяшыққа мән жазбай, тек ✓ белгісінің ережесін қоямыз (әйтпесе жаңа жолдар 2000-жолдан кейін түседі)
+  sh.getRange("F2:F3000").setDataValidation(SpreadsheetApp.newDataValidation().requireCheckbox().build());
+  sh.setColumnWidth(1, 140);
+  sh.setColumnWidth(2, 200);
+  sh.setColumnWidth(3, 70);
+  sh.setColumnWidth(4, 170);
+  sh.setColumnWidth(5, 420);
+  sh.setColumnWidth(6, 80);
+  sh.getRange("E:E").setWrap(true);
+  sh.getRange("F1").setNote("✓ қойылған тілек сайттағы «Тілектер аспанында» шығады (1 минут ішінде).");
 }
 
 /* ---------- Бір рет іске қосылады: парақтарды дайындайды ---------- */
@@ -164,6 +212,7 @@ function setup() {
   l.getRange("C:C").setWrap(true);
 
   getSheet_(SHEET_VISITS, ["Уақыт", "Күн", "Құрылғы (аты жоқ)"]);
+  getSheet_(SHEET_WISHES, WISH_HEADERS);
 
   var st = ss.getSheetByName(SHEET_STATS) || ss.insertSheet(SHEET_STATS);
   st.clear();

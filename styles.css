@@ -2970,3 +2970,375 @@ button.celebrate {
     padding-right: 13px;
   }
 }
+
+/* ==========================================================================
+   Прогресс және сертификат
+   ========================================================================== */
+.progress {
+  max-width: 520px;
+  margin: 26px auto 0;
+  padding: 16px 20px 14px;
+  border-radius: 20px;
+  text-align: left;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.progress-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #e3c48a;
+}
+
+.progress-top strong {
+  font-family: var(--f-display);
+  font-size: 26px;
+  letter-spacing: 0;
+  font-variant-numeric: lining-nums;
+  color: var(--cream);
+}
+
+.progress-bar {
+  position: relative;
+  height: 14px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(8, 13, 38, 0.6);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+.progress-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  border-radius: inherit;
+  background:
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.22) 0 8px, transparent 8px 16px),
+    linear-gradient(90deg, var(--coral), var(--gold) 60%, var(--gold-light));
+  box-shadow: 0 0 14px rgba(255, 198, 109, 0.7);
+  transition: width 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.progress-hint {
+  margin: 10px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.cert-btn {
+  width: 100%;
+  margin-top: 12px;
+  animation: cert-glow 2s ease-in-out infinite;
+}
+
+@keyframes cert-glow {
+  0%, 100% { box-shadow: 0 8px 24px -8px rgba(242, 177, 76, 0.7); }
+  50% { box-shadow: 0 8px 34px -2px rgba(255, 210, 120, 0.95); }
+}
+
+.progress.is-done {
+  border-color: rgba(255, 217, 138, 0.6);
+}
+
+[data-theme="day"] .progress {
+  color: #1d2a5c;
+  background: rgba(255, 255, 255, 0.65);
+  border-color: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 16px 40px -24px rgba(40, 70, 130, 0.5);
+}
+
+[data-theme="day"] .progress-top { color: #b05f16; }
+[data-theme="day"] .progress-top strong { color: #1d2a5c; }
+[data-theme="day"] .progress-bar { background: rgba(29, 42, 92, 0.12); box-shadow: inset 0 1px 3px rgba(29, 42, 92, 0.2); }
+[data-theme="day"] .progress-hint { color: #3f4c78; }
+
+.cert-modal {
+  width: min(760px, calc(100% - 24px));
+}
+
+.cert-preview {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1600 / 1130;
+  margin: 14px 0 16px;
+  border-radius: 14px;
+  background: #0b1230;
+  box-shadow: 0 16px 40px -16px rgba(0, 0, 0, 0.7);
+}
+
+.cert-field {
+  margin-bottom: 14px;
+}
+
+.cert-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cert-actions .btn {
+  flex: 1 1 180px;
+}
+
+/* ==========================================================================
+   Тілектер аспаны
+   ========================================================================== */
+.wish-sky {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 64px 20px 0;
+  text-align: center;
+}
+
+.sky-box {
+  position: relative;
+  height: clamp(260px, 34vw, 340px);
+  margin: 26px 0 20px;
+  border-radius: 28px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 120%, rgba(255, 198, 109, 0.22), transparent 60%),
+    radial-gradient(ellipse at 20% 0%, rgba(154, 209, 255, 0.12), transparent 50%),
+    linear-gradient(180deg, rgba(10, 16, 44, 0.75), rgba(28, 40, 88, 0.6));
+  border: 1px solid var(--card-border);
+  box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.35), 0 24px 60px -30px rgba(0, 0, 0, 0.7);
+}
+
+.sky-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 20px;
+  font-family: var(--f-display);
+  font-size: 22px;
+  color: var(--muted);
+}
+
+.spark {
+  position: absolute;
+  width: calc(var(--s) + 22px);
+  height: calc(var(--s) + 22px);
+  margin: calc(var(--s) / -2 - 11px) 0 0 calc(var(--s) / -2 - 11px);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  animation: spark-float var(--dur) ease-in-out var(--delay) infinite;
+}
+
+.spark::before {
+  content: "";
+  position: absolute;
+  inset: 11px;
+  background: var(--c);
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+  filter: drop-shadow(0 0 6px var(--c)) drop-shadow(0 0 12px var(--c));
+  animation: spark-twinkle calc(var(--dur) / 2.5) ease-in-out var(--delay) infinite;
+}
+
+.spark::after {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 3px);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 10px 4px var(--c);
+  opacity: 0.85;
+}
+
+.spark:hover::before,
+.spark:focus-visible::before {
+  transform: scale(1.35) rotate(15deg);
+}
+
+.spark.is-mine {
+  outline: 1.5px dashed rgba(255, 217, 138, 0.6);
+  outline-offset: -4px;
+}
+
+@keyframes spark-float {
+  0%, 100% { transform: translate(0, 0); }
+  33% { transform: translate(6px, -9px); }
+  66% { transform: translate(-5px, 5px); }
+}
+
+@keyframes spark-twinkle {
+  0%, 100% { opacity: 1; transform: scale(1) rotate(0); }
+  50% { opacity: 0.55; transform: scale(0.75) rotate(20deg); }
+}
+
+[data-theme="day"] .sky-box {
+  border-color: rgba(255, 255, 255, 0.9);
+}
+
+/* Тілек формасы */
+.wish-form-modal,
+.wish-view-modal {
+  width: min(500px, calc(100% - 24px));
+}
+
+.wish-form .field {
+  margin-bottom: 14px;
+}
+
+.wf-row {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 12px;
+}
+
+.field select,
+.field textarea {
+  width: 100%;
+  padding: 14px 16px;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--cream);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  border-radius: 16px;
+  outline: none;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.field select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--gold-light) 50%), linear-gradient(135deg, var(--gold-light) 50%, transparent 50%);
+  background-position: calc(100% - 20px) 55%, calc(100% - 14px) 55%;
+  background-size: 6px 6px;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+
+.field select option {
+  color: #1d2a5c;
+}
+
+.field textarea {
+  resize: vertical;
+  min-height: 110px;
+  line-height: 1.4;
+}
+
+.field select:focus,
+.field textarea:focus {
+  border-color: var(--gold-light);
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+.field .is-invalid,
+.field input.is-invalid {
+  border-color: var(--coral-light);
+  box-shadow: 0 0 0 3px rgba(240, 138, 128, 0.25);
+}
+
+.wf-count {
+  display: block;
+  margin-top: 4px;
+  text-align: right;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.wf-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.wf-send {
+  width: 100%;
+}
+
+.wf-send:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+/* Тілекті оқу */
+.wish-view {
+  text-align: center;
+  padding-top: 34px;
+}
+
+.wv-star {
+  font-size: 46px;
+  line-height: 1;
+  color: var(--gold-light);
+  text-shadow: 0 0 20px rgba(255, 217, 138, 0.9);
+}
+
+.wv-text {
+  margin: 14px 0 18px;
+  font-family: var(--f-display);
+  font-weight: 600;
+  font-size: clamp(22px, 5vw, 28px);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.wv-name {
+  margin: 0 0 12px;
+  font-size: 30px;
+  line-height: 1.2;
+  color: var(--coral-light);
+  overflow-wrap: anywhere;
+}
+
+.wv-meta {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.wv-chip {
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.wv-chip strong {
+  color: var(--gold-light);
+}
+
+.wv-pending {
+  margin: 16px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+@media (max-width: 640px) {
+  .wish-sky {
+    padding: 48px 16px 0;
+  }
+  .wf-row {
+    grid-template-columns: 96px 1fr;
+  }
+  .progress {
+    margin-top: 20px;
+  }
+}
+
+.wish-form .modal-title,
+.cert-modal .modal-title {
+  margin-bottom: 16px;
+}
