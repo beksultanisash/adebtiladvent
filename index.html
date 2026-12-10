@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ғажайып желтоқсан — адвент-күнтізбе</title>
+  <meta name="description" content="Жаңа жылдық адвент-күнтізбе: әр күні жаңа материал, Аяз Атадан хат және тілектер." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❄️</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Bad+Script&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Фон: жұлдыздар, ай, қар -->
+  <div class="sky" aria-hidden="true">
+    <div class="stars" id="stars"></div>
+    <div class="moon"></div>
+  </div>
+  <canvas id="snow" class="snow" aria-hidden="true"></canvas>
+
+  <!-- ===================== КІРУ ЭКРАНЫ ===================== -->
+  <section class="login" id="login" aria-labelledby="loginTitle">
+    <form class="login-card" id="loginForm" autocomplete="off">
+      <svg class="login-hat" viewBox="0 0 120 90" aria-hidden="true">
+        <path d="M18 70 Q30 18 78 14 Q104 14 108 44 L96 40 Q88 30 80 34 Q86 50 92 70 Z" fill="var(--coral)"/>
+        <path d="M80 34 Q86 50 92 70 L70 70 Q74 48 80 34Z" fill="var(--coral-deep)" opacity=".35"/>
+        <rect x="10" y="64" width="92" height="20" rx="10" fill="var(--snow)"/>
+        <circle cx="108" cy="46" r="10" fill="var(--snow)"/>
+      </svg>
+      <p class="kicker">Адвент-күнтізбе</p>
+      <h1 id="loginTitle" class="login-title">Ғажайып желтоқсанға<br /><span class="script">қош келдің!</span></h1>
+      <label class="field">
+        <span class="field-label">Атың кім?</span>
+        <input id="nameInput" name="name" type="text" maxlength="30" placeholder="Мысалы: Айгерім" required />
+      </label>
+      <button class="btn btn-gold" type="submit">Кіру <span aria-hidden="true">✨</span></button>
+      <p class="login-hint">Атың тек осы құрылғыда сақталады.</p>
+    </form>
+  </section>
+
+  <!-- ===================== НЕГІЗГІ БЕТ ===================== -->
+  <div class="app" id="app" hidden>
+    <header class="topbar">
+      <div class="pill pill-name">
+        <span class="pill-icon" aria-hidden="true">❄</span>
+        <span>Сәлем, <strong id="studentName">досым</strong>!</span>
+        <button class="pill-link" id="logoutBtn" type="button" title="Атты өзгерту">шығу</button>
+      </div>
+      <div class="pill pill-date">
+        <span class="pill-icon" aria-hidden="true">📅</span>
+        <span>Бүгін: <strong id="todayLabel">—</strong></span>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <p class="kicker" id="seasonKicker">Адвент-күнтізбе</p>
+        <h1 class="title">
+          <span class="title-main">Ғажайып желтоқсан</span>
+          <span class="title-script script">адвент-күнтізбе</span>
+        </h1>
+
+        <div class="hero-cards">
+          <!-- Таймер -->
+          <div class="card countdown" id="countdown">
+            <p class="card-label" id="countdownLabel">Жаңа жылға дейін қалды</p>
+            <div class="timer" id="timer">
+              <div class="t-box"><span class="t-num" id="tDays">00</span><span class="t-unit">күн</span></div>
+              <span class="t-sep" aria-hidden="true">:</span>
+              <div class="t-box"><span class="t-num" id="tHours">00</span><span class="t-unit">сағат</span></div>
+              <span class="t-sep" aria-hidden="true">:</span>
+              <div class="t-box"><span class="t-num" id="tMins">00</span><span class="t-unit">минут</span></div>
+              <span class="t-sep" aria-hidden="true">:</span>
+              <div class="t-box"><span class="t-num" id="tSecs">00</span><span class="t-unit">секунд</span></div>
+            </div>
+            <p class="celebrate script" id="celebrate" hidden>Жаңа жыл құтты болсын!</p>
+          </div>
+
+          <!-- Бүгінгі тілек -->
+          <div class="card wish" id="wishCard">
+            <svg class="candy" viewBox="0 0 60 120" aria-hidden="true">
+              <defs>
+                <pattern id="candyStripes" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                  <rect width="14" height="14" fill="#fde6c8"/>
+                  <rect width="7" height="14" fill="var(--coral)"/>
+                </pattern>
+              </defs>
+              <path d="M40 116 L40 34 Q40 10 24 10 Q10 10 10 26" fill="none" stroke="url(#candyStripes)" stroke-width="14" stroke-linecap="round"/>
+            </svg>
+            <button class="gift" id="giftBtn" type="button" aria-label="Бүгінгі тілекті ашу">
+              <svg viewBox="0 0 120 120" aria-hidden="true">
+                <g class="gift-body">
+                  <rect x="18" y="56" width="84" height="56" rx="6" fill="var(--coral)"/>
+                  <rect x="18" y="56" width="84" height="10" fill="var(--coral-deep)" opacity=".35"/>
+                  <rect x="53" y="56" width="14" height="56" fill="var(--gold)"/>
+                </g>
+                <g class="gift-lid">
+                  <rect x="12" y="40" width="96" height="20" rx="5" fill="var(--coral-light)"/>
+                  <rect x="53" y="40" width="14" height="20" fill="var(--gold-light)"/>
+                  <path d="M60 40 Q40 14 30 26 Q24 38 60 40Z" fill="var(--gold)"/>
+                  <path d="M60 40 Q80 14 90 26 Q96 38 60 40Z" fill="var(--gold)"/>
+                  <circle cx="60" cy="39" r="6" fill="var(--gold-light)"/>
+                </g>
+              </svg>
+            </button>
+            <div class="wish-text">
+              <p class="card-label">Бүгінгі саған тілек</p>
+              <p class="wish-msg" id="wishMsg">Сыйлықты басып, тілегіңді аш!</p>
+              <button class="btn btn-ghost" id="wishBtn" type="button">Тілекті ашу</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== ҮЙ: 31 ТЕРЕЗЕ ===================== -->
+      <section class="house-wrap" aria-labelledby="houseTitle">
+        <h2 id="houseTitle" class="section-title">Әр терезе — бір күн</h2>
+        <p class="section-sub">Өткен күндердің терезелері жанып тұр. Алдағылары өз күнінде ашылады.</p>
+
+        <div class="house">
+          <div class="chimney" aria-hidden="true">
+            <span class="smoke s1"></span><span class="smoke s2"></span><span class="smoke s3"></span>
+          </div>
+          <div class="roof" aria-hidden="true">
+            <div class="roof-snow"></div>
+            <div class="attic">
+              <span class="attic-star">★</span>
+            </div>
+          </div>
+          <div class="eaves" aria-hidden="true"><span class="icicles"></span></div>
+          <div class="facade">
+            <div class="garland" aria-hidden="true" id="garland"></div>
+            <div class="windows" id="windows"></div>
+            <div class="ground-floor" id="groundFloor"></div>
+          </div>
+        </div>
+
+        <div class="yard" aria-hidden="true">
+          <svg class="tree t-left" viewBox="0 0 100 140"><use href="#pine"/></svg>
+          <svg class="tree t-left2" viewBox="0 0 100 140"><use href="#pine"/></svg>
+          <svg class="tree t-right" viewBox="0 0 100 140"><use href="#pine"/></svg>
+          <svg class="tree t-right2" viewBox="0 0 100 140"><use href="#pine"/></svg>
+          <div class="snowbank"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p>Жаңа жылың құтты болсын! <span aria-hidden="true">🎄</span></p>
+    </footer>
+  </div>
+
+  <!-- ===================== АЯЗ АТА ===================== -->
+  <aside class="santa" id="santa" hidden aria-live="polite">
+    <div class="letter" id="letter" role="dialog" aria-labelledby="letterTitle">
+      <button class="letter-close" id="letterClose" type="button" aria-label="Хатты жабу">×</button>
+      <p class="letter-from" id="letterTitle">Аяз Атадан хат</p>
+      <p class="letter-hello" id="letterHello">Сәлем!</p>
+      <p class="letter-msg" id="letterMsg"></p>
+      <p class="letter-sign script">Аяз Ата</p>
+    </div>
+    <button class="santa-btn" id="santaBtn" type="button" aria-label="Аяз Атаның хатын ашу">
+      <span class="santa-badge" aria-hidden="true">1</span>
+      <svg class="santa-svg" viewBox="0 0 200 230" aria-hidden="true">
+        <!-- Қапшық -->
+        <path d="M128 150 Q176 128 186 174 Q192 212 150 214 Q118 214 120 178Z" fill="#8a5a3c"/>
+        <path d="M134 152 Q150 140 168 146" stroke="#6b4329" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <!-- Тон -->
+        <path d="M44 226 Q36 152 100 138 Q164 152 156 226Z" fill="var(--coral)"/>
+        <path d="M100 138 L100 226" stroke="var(--snow)" stroke-width="12"/>
+        <rect x="40" y="212" width="120" height="16" rx="8" fill="var(--snow)"/>
+        <rect x="50" y="184" width="100" height="12" rx="3" fill="#2b2140"/>
+        <rect x="92" y="181" width="16" height="18" rx="3" fill="none" stroke="var(--gold)" stroke-width="4"/>
+        <!-- Қол + хат -->
+        <path d="M58 162 Q30 170 26 140" stroke="var(--coral)" stroke-width="20" fill="none" stroke-linecap="round"/>
+        <circle cx="26" cy="138" r="11" fill="var(--snow)"/>
+        <g transform="rotate(-14 22 118)">
+          <rect x="2" y="100" width="44" height="30" rx="3" fill="#fbf1dc" stroke="#e3cfa4" stroke-width="2"/>
+          <path d="M2 102 L24 118 L46 102" fill="none" stroke="#e3cfa4" stroke-width="2"/>
+          <circle cx="24" cy="118" r="5" fill="var(--coral-deep)"/>
+        </g>
+        <!-- Бет -->
+        <circle cx="100" cy="92" r="34" fill="#f7cdb0"/>
+        <circle cx="80" cy="100" r="8" fill="#f29c8f" opacity=".55"/>
+        <circle cx="120" cy="100" r="8" fill="#f29c8f" opacity=".55"/>
+        <path d="M82 88 Q88 83 94 88" stroke="#3a2a35" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+        <path d="M106 88 Q112 83 118 88" stroke="#3a2a35" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+        <path d="M80 78 Q88 72 96 77" stroke="var(--snow)" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <path d="M104 77 Q112 72 120 78" stroke="var(--snow)" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <!-- Сақал -->
+        <path d="M64 96 Q60 140 82 158 Q100 172 118 158 Q140 140 136 96 Q128 114 100 116 Q72 114 64 96Z" fill="var(--snow)"/>
+        <circle cx="76" cy="140" r="10" fill="var(--snow)"/>
+        <circle cx="124" cy="140" r="10" fill="var(--snow)"/>
+        <!-- Мұрт пен мұрын -->
+        <path d="M100 108 Q86 100 74 112 Q88 120 100 112 Q112 120 126 112 Q114 100 100 108Z" fill="#ffffff"/>
+        <circle cx="100" cy="100" r="7" fill="#ee8f80"/>
+        <!-- Бөрік -->
+        <path d="M64 70 Q68 24 112 20 Q150 20 160 56 L148 54 Q140 40 128 44 Q136 56 136 70Z" fill="var(--coral)"/>
+        <rect x="60" y="62" width="80" height="18" rx="9" fill="var(--snow)"/>
+        <circle cx="160" cy="58" r="11" fill="var(--snow)"/>
+      </svg>
+    </button>
+  </aside>
+
+  <!-- ===================== КҮН МАТЕРИАЛЫ ===================== -->
+  <dialog class="modal" id="dayModal" aria-labelledby="modalTitle">
+    <div class="modal-inner">
+      <button class="modal-close" id="modalClose" type="button" aria-label="Жабу">×</button>
+      <div class="modal-head">
+        <span class="modal-num" id="modalNum">1</span>
+        <div>
+          <p class="kicker" id="modalDate">1 желтоқсан</p>
+          <h3 class="modal-title" id="modalTitle">—</h3>
+        </div>
+      </div>
+      <p class="modal-text" id="modalText"></p>
+      <ul class="items" id="modalItems"></ul>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="confetti-layer" id="confetti" aria-hidden="true"></div>
+
+  <!-- SVG үлгілері -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="pine" viewBox="0 0 100 140">
+        <rect x="44" y="118" width="12" height="20" fill="#5a3b2a"/>
+        <path d="M50 4 L84 52 L66 52 L92 88 L70 88 L98 122 L2 122 L30 88 L8 88 L34 52 L16 52Z" fill="#1f5a4a"/>
+        <path d="M50 4 L84 52 L66 52 L50 30Z" fill="#2c7560" opacity=".7"/>
+        <path d="M34 52 Q50 60 66 52 M30 88 Q50 98 70 88 M2 122 Q50 132 98 122" stroke="#f4f1ea" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <circle cx="40" cy="70" r="3.5" fill="#ffc66d"/>
+        <circle cx="62" cy="76" r="3.5" fill="#ef7b72"/>
+        <circle cx="30" cy="106" r="3.5" fill="#ffc66d"/>
+        <circle cx="56" cy="108" r="3.5" fill="#9ad1ff"/>
+        <circle cx="76" cy="104" r="3.5" fill="#ffc66d"/>
+        <path d="M50 0 L53 8 L61 8 L55 13 L57 21 L50 16 L43 21 L45 13 L39 8 L47 8Z" fill="#ffd27a"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <script src="content.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
