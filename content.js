@@ -70,10 +70,32 @@ const ADVENT = {
          { type: "test", label: "Чек-лист бойынша тест", url: "https://docs.google.com/forms/d/e/1FAIpQLSckNmhllXPn8jWG5tEdIYwCnoiqGl8IJL6pi1dXgmuXXGZIuw/viewform", note: "Сәттілік, жас түлек!" },
       ],
     },
-    7: { title: "", text: "", items: [] },
-    8: { title: "", text: "", items: [] },
-    9: { title: "", text: "", items: [] },
-    10: { title: "", text: "", items: [] },
+    7: {
+      title: "Келесі күнге қош келдің!",
+      text: "Жаңа күннің сыйлығы төменде",
+      items: [
+        { type: "pdf", label: "ӘДЕБТІЛ нұсқа талдау жинағы", url: "files/day4.pdf", note: "Сәттілік, жас түлек!" },
+      ],
+    },
+    8: { title: "Кезекті күннің кезекті сыйы", 
+        text: "Бүгін фонетика тарауы бойынша куиз ойнаймыз.", 
+        items: [
+         { type: "test", label: "Фонетика тарауы бойынша куиз", url: "https://wayground.com/join?gc=34197374", note: "Сәттілік, жас түлек!" },
+      ],
+    },
+    9: { title: "Бүгінгі күнге арналған сый", 
+        text: "Жаңа күннің сыйлығы төменде", 
+        items: [
+         { type: "test", label: "А деңгейлі сұрақтардан құралған тест", url: "https://forms.gle/aYwc9Z9tGur3c2my7", note: "Сәттілік, жас түлек!" },
+      ],
+    },
+    10: {
+      title: "Жаңа күнге қош келдің!",
+      text: "ҰБТ алдында қорқынышыңды бірге басайық",
+      items: [
+        { type: "pdf", label: "ӘДЕБТІЛ МҰҒАЛІМДЕРІНЕН ҚОЛДАУ РАДИОСЫ", url: "files/ҚОЛДАУ РАДИОСЫ.pdf", note: "Сәттілік, жас түлек!" },
+      ],
+    },
     11: { title: "", text: "", items: [] },
     12: { title: "", text: "", items: [] },
     13: { title: "", text: "", items: [] },
