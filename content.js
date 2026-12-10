@@ -34,24 +34,21 @@ const ADVENT = {
       title: "Желтоқсан басталды!",
       text: "Адвент-күнтізбеге қош келдің! Әр күні осы үйдің бір терезесі ашылып, ішінен жаңа сыйлық табасың.",
       items: [
-        { type: "guide", label: "Күнтізбені қалай қолдану керек", url: "https://example.com/guide", note: "2 минуттық нұсқаулық" },
-        { type: "test", label: "Танысу тесті: мен кіммін?", url: "https://forms.gle/example", note: "5 сұрақ" },
+        { type: "pdf", label: "Кәсіби сөз тақырыбына чек-лист", url: "files/day01_compressed.pdf", note: "Сәттілік, жас түлек!" },
       ],
     },
     2: {
       title: "Ойды жаттықтырайық",
-      text: "Бүгін логикаға арналған шағын тест пен жаднама.",
+      text: "Бүгін кешегі чек-лист бойынша тест орындаймыз.",
       items: [
-        { type: "test", label: "Логикалық есептер", url: "https://forms.gle/example", note: "10 сұрақ, 15 минут" },
-        { type: "pdf", label: "Логика жаднамасы", url: "files/day02.pdf" },
+        { type: "test", label: "Чек-лист бойынша тест", url: "https://docs.google.com/forms/d/e/1FAIpQLSfBWr8D_7jblLKMZTONv4n9207XPc971sF5USqZls3ACCwDAQ/viewform", note: "Сәттілік, жас түлек!" },
       ],
     },
     3: {
-      title: "Оқу әдістері",
-      text: "Тиімді оқудың 5 құпиясы туралы гайд және қысқа бейне.",
+      title: "Жаңа күн - жаңа мүмкіндік",
+      text: "Жаңа күннің сыйлығы төменде",
       items: [
-        { type: "guide", label: "Тиімді оқудың 5 құпиясы", url: "https://example.com/study-guide" },
-        { type: "video", label: "Помодоро әдісі", url: "https://youtube.com" },
+        { type: "pdf", label: "Көнерген сөз тақырыбына чек-лист", url: "files/day2.pdf", note: "Сәттілік, жас түлек!" },
       ],
     },
     4: { title: "", text: "", items: [] },
