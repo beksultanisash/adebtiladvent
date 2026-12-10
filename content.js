@@ -51,9 +51,25 @@ const ADVENT = {
         { type: "pdf", label: "Көнерген сөз тақырыбына чек-лист", url: "files/day2.pdf", note: "Сәттілік, жас түлек!" },
       ],
     },
-    4: { title: "", text: "", items: [] },
-    5: { title: "", text: "", items: [] },
-    6: { title: "", text: "", items: [] },
+    4: { title: "Күннің кезекті сыйы", 
+        text: "Бүгін кешегі чек-лист бойынша тест орындаймыз.", 
+        items: [
+         { type: "test", label: "Чек-лист бойынша тест", url: "https://docs.google.com/forms/d/e/1FAIpQLScG2T9N1EBKpZ7uFzEnYv9gz-Jffyirci6zKTW6Io6O6-qeOA/viewform", note: "Сәттілік, жас түлек!" },
+      ],
+    },
+    5: {
+      title: "Жаңа жылға сәл қалды",
+      text: "Жаңа күннің сыйлығы төменде",
+      items: [
+        { type: "pdf", label: "Жаңа сөз тақырыбына чек-лист", url: "files/day3.pdf", note: "Сәттілік, жас түлек!" },
+      ],
+    },
+    6: { title: "Жаңа күннің кезекті сыйы", 
+        text: "Бүгін кешегі чек-лист бойынша тест орындаймыз.", 
+        items: [
+         { type: "test", label: "Чек-лист бойынша тест", url: "https://docs.google.com/forms/d/e/1FAIpQLSckNmhllXPn8jWG5tEdIYwCnoiqGl8IJL6pi1dXgmuXXGZIuw/viewform", note: "Сәттілік, жас түлек!" },
+      ],
+    },
     7: { title: "", text: "", items: [] },
     8: { title: "", text: "", items: [] },
     9: { title: "", text: "", items: [] },
