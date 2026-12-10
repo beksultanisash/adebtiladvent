@@ -34,7 +34,7 @@
 
 const ADVENT = {
   // Google кестесінің Web app сілтемесі (https://script.google.com/macros/s/.../exec)
-  sheetUrl: "",
+  sheetUrl: "https://script.google.com/macros/s/AKfycbzStDaRiXAZjGHpi95PdbZ9kVLI1vIFgzu_SQkSeLwtMk6vIEQFs3kBQS6vXtSD-Wk/exec",
 
   days: {
     1: {
