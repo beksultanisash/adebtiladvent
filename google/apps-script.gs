@@ -101,13 +101,16 @@ function readMaterials_() {
 /* Ұстаз «Көрсету» белгісін қойған тілектер ғана (соңғы 300) */
 function readWishes_() {
   var sh = SpreadsheetApp.getActive().getSheetByName(SHEET_WISHES);
-  if (!sh || sh.getLastRow() < 2) return [];
-  var rows = sh.getRange(2, 1, sh.getLastRow() - 1, WISH_HEADERS.length).getDisplayValues();
+  if (!sh) return [];
+  var last = nextWishRow_(sh) - 1;
+  if (last < 2) return [];
+  var rows = sh.getRange(2, 1, last - 1, WISH_HEADERS.length).getDisplayValues();
+  var marks = sh.getRange(2, 6, last - 1, 1).getValues(); // тіл баптауына тәуелсіз ✓ тексеру
   var list = [];
   for (var r = rows.length - 1; r >= 0 && list.length < 300; r--) {
     var row = rows[r].map(function (v) { return String(v).trim(); });
-    if (row[5].toUpperCase() !== "TRUE" || !row[4]) continue;
-    list.push({ name: row[1], stream: row[2].replace(/^'/, ""), curator: row[3], text: row[4] });
+    if (marks[r][0] !== true || !row[4]) continue;
+    list.push({ name: row[1], stream: (/^\d$/.test(row[2]) ? "0" : "") + row[2].replace(/^'/, ""), curator: row[3], text: row[4] });
   }
   return list;
 }
@@ -136,7 +139,18 @@ function doPost(e) {
     var wCurator = clean_(data.curator, 60);
     var wText = clean_(data.text, 300);
     if (!wName || !wCurator || !wText || STREAMS.indexOf(wStream) === -1) return json_({ ok: false });
-    getSheet_(SHEET_WISHES, WISH_HEADERS).appendRow([now, wName, wStream, wCurator, wText, false]);
+    var lock = LockService.getScriptLock();
+    lock.waitLock(15000);
+    try {
+      var ws = getSheet_(SHEET_WISHES, WISH_HEADERS);
+      var row = nextWishRow_(ws);
+      if (row > ws.getMaxRows()) ws.insertRowsAfter(ws.getMaxRows(), 200);
+      ws.getRange(row, 3).setNumberFormat("@"); // «01» ағымы 1 болып кетпес үшін
+      ws.getRange(row, 1, 1, WISH_HEADERS.length).setValues([[now, wName, wStream, wCurator, wText, false]]);
+      ws.getRange(row, 6).setDataValidation(CHECKBOX_RULE_());
+    } finally {
+      lock.releaseLock();
+    }
     return json_({ ok: true });
   }
 
@@ -173,10 +187,43 @@ function getSheet_(name, headers) {
   return sh;
 }
 
+function CHECKBOX_RULE_() {
+  return SpreadsheetApp.newDataValidation().requireCheckbox().build();
+}
+
+/* Тілектер парағындағы алғашқы бос жол (✓ ұяшықтарын есептемей, A бағаны бойынша) */
+function nextWishRow_(sh) {
+  var vals = sh.getRange(1, 1, sh.getMaxRows(), 1).getValues();
+  for (var i = vals.length - 1; i >= 0; i--) {
+    if (vals[i][0] !== "" && vals[i][0] !== null) return i + 2;
+  }
+  return 2;
+}
+
+/* Тілектерді 2-жолдан бастап ретімен жинайды, ағымды «01» түріне келтіреді */
+function tidyWishes_(sh) {
+  var max = sh.getMaxRows();
+  if (max < 2) return;
+  var range = sh.getRange(2, 1, max - 1, WISH_HEADERS.length);
+  var rows = range.getValues().filter(function (r) {
+    return String(r[1]).trim() !== "" || String(r[4]).trim() !== "";
+  });
+  range.clearContent();
+  sh.getRange(2, 3, max - 1, 1).setNumberFormat("@");
+  if (rows.length) {
+    rows = rows.map(function (r) {
+      var st = String(r[2]).replace(/^'/, "").trim();
+      if (/^\d$/.test(st)) st = "0" + st;
+      return [r[0], r[1], st, r[3], r[4], r[5] === true];
+    });
+    sh.getRange(2, 1, rows.length, WISH_HEADERS.length).setValues(rows);
+  }
+  sh.getRange(2, 6, max - 1, 1).setDataValidation(CHECKBOX_RULE_());
+}
+
 function prepareWishes_(sh) {
-  sh.getRange("C:C").setNumberFormat("@"); // «01» ағымы 1 болып кетпес үшін
-  // Ұяшыққа мән жазбай, тек ✓ белгісінің ережесін қоямыз (әйтпесе жаңа жолдар 2000-жолдан кейін түседі)
-  sh.getRange("F2:F3000").setDataValidation(SpreadsheetApp.newDataValidation().requireCheckbox().build());
+  // Ұяшыққа мән жазбай, тек ✓ белгісінің ережесін қоямыз
+  sh.getRange(2, 6, sh.getMaxRows() - 1, 1).setDataValidation(CHECKBOX_RULE_());
   sh.setColumnWidth(1, 140);
   sh.setColumnWidth(2, 200);
   sh.setColumnWidth(3, 70);
@@ -212,7 +259,7 @@ function setup() {
   l.getRange("C:C").setWrap(true);
 
   getSheet_(SHEET_VISITS, ["Уақыт", "Күн", "Құрылғы (аты жоқ)"]);
-  getSheet_(SHEET_WISHES, WISH_HEADERS);
+  tidyWishes_(getSheet_(SHEET_WISHES, WISH_HEADERS));
 
   var st = ss.getSheetByName(SHEET_STATS) || ss.insertSheet(SHEET_STATS);
   st.clear();
