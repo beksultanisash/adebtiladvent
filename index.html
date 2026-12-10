@@ -4,12 +4,27 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Ғажайып желтоқсан — адвент-күнтізбе</title>
-  <meta name="description" content="Жаңа жылдық адвент-күнтізбе: әр күні жаңа материал, Аяз Атадан хат және тілектер." />
+  <meta name="description" content="Әдебтіл оқушысына арналған жаңа жылдық адвент-күнтізбе: 31 күн — 31 сыйлық, Аяз Атадан хат және тілектер." />
+  <meta name="theme-color" content="#131d45" />
+  <!-- Сілтеме WhatsApp / Telegram / Instagram-да бөліскенде шығатын көрініс -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Әдебтіл · JUZO" />
+  <meta property="og:title" content="Ғажайып желтоқсан — Әдебтіл адвент-күнтізбесі" />
+  <meta property="og:description" content="31 күн — 31 сыйлық! Әр күні жаңа материал, Аяз Атадан хат және жаңа жылдық тілектер." />
+  <meta property="og:url" content="https://beksultanisash.github.io/adebtiladvent/" />
+  <meta property="og:image" content="https://beksultanisash.github.io/adebtiladvent/img/og.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Ғажайып желтоқсан — Әдебтіл оқушысына арналған адвент-күнтізбе" />
+  <meta property="og:locale" content="kk_KZ" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://beksultanisash.github.io/adebtiladvent/img/og.jpg" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❄️</text></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Bad+Script&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=4" />
+  <link rel="stylesheet" href="styles.css?v=5" />
   <script>
     /* Таңдалған режимді (күндіз/түн) бет ашылмай тұрып қолданамыз */
     try { if (JSON.parse(localStorage.getItem("advent.theme")) === "day") document.documentElement.dataset.theme = "day"; } catch (e) {}
@@ -55,10 +70,16 @@
   <!-- ===================== НЕГІЗГІ БЕТ ===================== -->
   <div class="app" id="app" hidden>
     <header class="topbar">
-      <div class="pill pill-name">
-        <span class="pill-icon" aria-hidden="true">❄</span>
-        <span>Сәлем, <strong id="studentName">досым</strong>!</span>
-        <button class="pill-link" id="logoutBtn" type="button" title="Атты өзгерту">шығу</button>
+      <div class="topbar-left">
+        <div class="pill pill-name">
+          <span class="pill-icon" aria-hidden="true">❄</span>
+          <span>Сәлем, <strong id="studentName">досым</strong>!</span>
+          <button class="pill-link" id="logoutBtn" type="button" title="Атты өзгерту">шығу</button>
+        </div>
+        <div class="pill pill-streak" id="streak" title="Сайтқа қатарынан неше күн кіргенің" hidden>
+          <span class="streak-fire" aria-hidden="true">🔥</span>
+          <span><strong id="streakNum">1</strong> <span id="streakText">күн қатарынан</span></span>
+        </div>
       </div>
       <div class="topbar-right">
         <div class="pill pill-date">
@@ -99,7 +120,7 @@
               <span class="t-sep" aria-hidden="true">:</span>
               <div class="t-box"><span class="t-num" id="tSecs">00</span><span class="t-unit">секунд</span></div>
             </div>
-            <p class="celebrate script" id="celebrate" hidden>Жаңа жыл құтты болсын!</p>
+            <button class="celebrate script" id="celebrate" type="button" title="Салютты қайта көру" hidden>Жаңа жыл құтты болсын! 🎆</button>
           </div>
 
           <!-- Бүгінгі тілек -->
@@ -192,6 +213,7 @@
       <p class="letter-hello" id="letterHello">Сәлем!</p>
       <p class="letter-msg" id="letterMsg"></p>
       <p class="letter-sign script">Аяз Ата</p>
+      <button class="letter-reply" id="letterReplyBtn" type="button" hidden>✉️ Аяз Атаға хат жазу</button>
     </div>
     <button class="santa-btn" id="santaBtn" type="button" aria-label="Аяз Атаның хатын ашу">
       <span class="santa-badge" aria-hidden="true">1</span>
@@ -296,6 +318,36 @@
     </div>
   </dialog>
 
+  <!-- ===================== АЯЗ АТАҒА ХАТ ===================== -->
+  <dialog class="modal reply-modal" id="replyModal" aria-labelledby="replyTitle">
+    <form class="modal-inner reply-form" id="replyForm" method="dialog">
+      <button class="modal-close" id="replyClose" type="button" aria-label="Жабу">×</button>
+      <div class="reply-paper">
+        <p class="kicker">Солтүстік полюс, Аяз Атаға</p>
+        <h3 class="modal-title" id="replyTitle">Аяз Атаға хат</h3>
+        <p class="reply-hint">Тілегіңді, арманыңды немесе алғысыңды жаз. Хатыңмен бірге атың да жіберіледі.</p>
+        <label class="reply-field">
+          <span class="sr-only">Хат мәтіні</span>
+          <textarea id="replyText" maxlength="600" rows="6" placeholder="Қымбатты Аяз Ата! Мен биыл…"></textarea>
+        </label>
+        <div class="reply-foot">
+          <span class="reply-count" id="replyCount">0 / 600</span>
+          <span class="reply-sign">— <span id="replyName">досың</span></span>
+        </div>
+      </div>
+      <p class="reply-status" id="replyStatus" role="status" aria-live="polite"></p>
+      <button class="btn btn-gold reply-send" id="replySend" type="submit">Хатты жіберу <span aria-hidden="true">🕊️</span></button>
+    </form>
+  </dialog>
+
+  <!-- ===================== САЛЮТ ===================== -->
+  <canvas class="fireworks" id="fireworks" aria-hidden="true"></canvas>
+  <div class="ny-banner" id="nyBanner" aria-live="polite" hidden>
+    <p class="ny-year" id="nyYear">2027</p>
+    <p class="ny-text script" id="nyText">Жаңа жыл құтты болсын!</p>
+  </div>
+  <div class="final-count" id="finalCount" aria-live="assertive" hidden></div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div class="confetti-layer" id="confetti" aria-hidden="true"></div>
 
@@ -317,7 +369,7 @@
     </defs>
   </svg>
 
-  <script src="content.js?v=4"></script>
-  <script src="app.js?v=4"></script>
+  <script src="content.js?v=5"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>

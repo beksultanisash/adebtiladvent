@@ -36,14 +36,18 @@
   };
 
   /* ---------- Уақыт ----------
-     Тексеру үшін: index.html?date=2026-12-15 — сайт сол күнді «бүгін» деп санайды. */
+     Тексеру үшін: index.html?date=2026-12-15 — сайт сол күнді «бүгін» деп санайды.
+     Уақытты да беруге болады: ?date=2026-12-31&time=23:59:50 (салютты тексеру) */
   let timeOffset = 0;
   (function initTestDate() {
-    const param = new URLSearchParams(location.search).get("date");
-    const m = param && /^(\d{4})-(\d{2})-(\d{2})$/.exec(param);
+    const params = new URLSearchParams(location.search);
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(params.get("date") || "");
     if (!m) return;
+    const t = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(params.get("time") || "");
     const real = new Date();
-    const fake = new Date(+m[1], +m[2] - 1, +m[3], real.getHours(), real.getMinutes(), real.getSeconds());
+    const fake = t
+      ? new Date(+m[1], +m[2] - 1, +m[3], +t[1], +t[2], +(t[3] || 0))
+      : new Date(+m[1], +m[2] - 1, +m[3], real.getHours(), real.getMinutes(), real.getSeconds());
     if (!isNaN(fake)) timeOffset = fake.getTime() - real.getTime();
   })();
 
@@ -202,9 +206,17 @@
       initWish();
       initModal();
       initMascot();
+      initReply();
     }
     showSanta();
     music.show();
+    updateStreak();
+    trackVisit();
+  }
+
+  function currentName() {
+    const n = store.get("advent.name", "");
+    return typeof n === "string" && n ? n : "Оқушы";
   }
 
   /* ==========================================================================
@@ -245,16 +257,39 @@
   function startCountdown() {
     const els = { d: $("tDays"), h: $("tHours"), m: $("tMins"), s: $("tSecs") };
 
+    const finalEl = $("finalCount");
+    let wasJanuary = null; // null — бет жаңа ашылды
+
+    $("celebrate").addEventListener("click", () => newYear(12000));
+
     function update() {
       const d = now();
       if (d.getMonth() === 0) {
         $("timer").hidden = true;
         $("countdownLabel").textContent = "Сағат 00:00 соқты!";
         $("celebrate").hidden = false;
+        finalEl.hidden = true;
+        if (wasJanuary === false) newYear(40000); // Жаңа жыл дәл қазір келді!
+        else if (wasJanuary === null && d.getDate() === 1) newYear(14000); // 1 қаңтарда кірді
+        wasJanuary = true;
         return;
       }
+      wasJanuary = false;
       const target = new Date(d.getFullYear() + 1, 0, 1, 0, 0, 0);
       let diff = Math.max(0, Math.floor((target - d) / 1000));
+
+      // Соңғы 10 секунд — экран ортасында үлкен сандар
+      if (diff >= 1 && diff <= 10) {
+        if (finalEl.textContent !== String(diff)) {
+          finalEl.hidden = false;
+          finalEl.textContent = diff;
+          finalEl.classList.remove("tick");
+          void finalEl.offsetWidth;
+          finalEl.classList.add("tick");
+        }
+      } else if (!finalEl.hidden) {
+        finalEl.hidden = true;
+      }
       const days = Math.floor(diff / 86400);
       diff -= days * 86400;
       const hours = Math.floor(diff / 3600);
@@ -268,7 +303,287 @@
     }
 
     update();
-    setInterval(update, 1000);
+    setInterval(update, 250);
+  }
+
+  /* ==========================================================================
+     Жаңа жыл салюты
+     ========================================================================== */
+  let bannerTimer;
+  function newYear(ms) {
+    const d = now();
+    const year = d.getMonth() === 0 ? d.getFullYear() : d.getFullYear() + 1;
+    const banner = $("nyBanner");
+    $("nyYear").textContent = year;
+    $("nyText").textContent = currentName() + ", Жаңа жыл құтты болсын!";
+    banner.hidden = false;
+    banner.classList.remove("show");
+    void banner.offsetWidth;
+    banner.classList.add("show");
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(() => {
+      banner.classList.remove("show");
+      setTimeout(() => (banner.hidden = true), 700);
+    }, Math.min(ms, 9000));
+    fireworks.start(ms);
+  }
+
+  const fireworks = (function () {
+    const canvas = $("fireworks");
+    const ctx = canvas.getContext("2d");
+    const G = 0.06;
+    let w = 0, h = 0, rockets = [], sparks = [], until = 0, running = false;
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function launch() {
+      const x = w * (0.12 + Math.random() * 0.76);
+      const targetY = h * (0.12 + Math.random() * 0.33);
+      rockets.push({ x, y: h + 4, vx: (Math.random() - 0.5) * 1.4, vy: -Math.sqrt(2 * G * (h - targetY)), hue: Math.random() * 360 });
+    }
+
+    function explode(r) {
+      const n = 60 + Math.floor(Math.random() * 40);
+      const ring = Math.random() < 0.3;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 + Math.random() * 0.2;
+        const s = ring ? 3.6 + Math.random() * 0.4 : 0.8 + Math.random() * 3.8;
+        sparks.push({
+          x: r.x, y: r.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s,
+          life: 1, decay: 0.011 + Math.random() * 0.012,
+          hue: r.hue + (Math.random() * 40 - 20), size: 1.4 + Math.random() * 1.4,
+        });
+      }
+    }
+
+    function frame() {
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.fillStyle = "rgba(0,0,0,0.2)";
+      ctx.fillRect(0, 0, w, h);
+      ctx.globalCompositeOperation = "lighter";
+
+      if (Date.now() < until && Math.random() < 0.06) {
+        launch();
+        if (Math.random() < 0.25) launch();
+      }
+
+      for (let i = rockets.length - 1; i >= 0; i--) {
+        const r = rockets[i];
+        r.x += r.vx;
+        r.y += r.vy;
+        r.vy += G;
+        ctx.fillStyle = "hsl(" + r.hue + ",100%,75%)";
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+        if (r.vy >= -0.6) {
+          explode(r);
+          rockets.splice(i, 1);
+        }
+      }
+
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const p = sparks[i];
+        p.vx *= 0.985;
+        p.vy = p.vy * 0.985 + G * 0.7;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= p.decay;
+        if (p.life <= 0) {
+          sparks.splice(i, 1);
+          continue;
+        }
+        ctx.fillStyle = "hsla(" + p.hue + ",100%,62%," + p.life + ")";
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (Date.now() < until || rockets.length || sparks.length) {
+        requestAnimationFrame(frame);
+      } else {
+        running = false;
+        ctx.clearRect(0, 0, w, h);
+        canvas.classList.remove("on");
+      }
+    }
+
+    window.addEventListener("resize", () => running && resize());
+
+    return {
+      start(ms) {
+        if (reduceMotion) return;
+        until = Math.max(until, Date.now() + ms);
+        canvas.classList.add("on");
+        if (running) return;
+        running = true;
+        resize();
+        for (let i = 0; i < 3; i++) setTimeout(launch, i * 250);
+        requestAnimationFrame(frame);
+      },
+    };
+  })();
+
+  /* ==========================================================================
+     Қатарынан кіру (streak)
+     ========================================================================== */
+  function isoDay(d) {
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+
+  function updateStreak() {
+    const d = now();
+    const today = isoDay(d);
+    let days = store.get("advent.visits", []);
+    if (!Array.isArray(days)) days = [];
+    if (!days.includes(today)) {
+      days.push(today);
+      days = days.slice(-90);
+      store.set("advent.visits", days);
+    }
+
+    const visited = new Set(days);
+    const cursor = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    let n = 0;
+    while (visited.has(isoDay(cursor))) {
+      n++;
+      cursor.setDate(cursor.getDate() - 1);
+    }
+
+    $("streakNum").textContent = n;
+    $("streakText").textContent = n === 1 ? "күн — бастадық!" : "күн қатарынан";
+    $("streak").classList.toggle("is-hot", n >= 3);
+    $("streak").hidden = false;
+
+    const MILESTONES = [3, 5, 7, 10, 14, 21, 31];
+    if (MILESTONES.includes(n) && store.get("advent.streakCheered", "") !== today) {
+      store.set("advent.streakCheered", today);
+      setTimeout(() => showToast("🔥 Керемет! Сайтқа " + n + " күн қатарынан кірдің. Тоқтама!"), 1800);
+    }
+  }
+
+  /* ==========================================================================
+     Google кестесі: материалдар, хаттар, кірулер
+     ========================================================================== */
+  const SHEET_URL = (function () {
+    const u = typeof DATA.sheetUrl === "string" ? DATA.sheetUrl.trim() : "";
+    if (/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)) return u;
+    // Компьютердегі тексеру үшін ғана
+    if (location.hostname === "localhost" && /^http:\/\/localhost(:\d+)?\//.test(u)) return u;
+    return "";
+  })();
+
+  function loadSheet() {
+    if (!SHEET_URL) return;
+    const cached = store.get("advent.sheetDays", null);
+    if (cached && typeof cached === "object" && !Array.isArray(cached)) DATA.days = cached;
+
+    const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+    const timer = setTimeout(() => ctrl && ctrl.abort(), 15000);
+    fetch(SHEET_URL, { cache: "no-store", signal: ctrl ? ctrl.signal : undefined })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("HTTP " + r.status))))
+      .then((j) => {
+        if (j && j.ok && j.days && typeof j.days === "object" && !Array.isArray(j.days)) {
+          DATA.days = j.days;
+          store.set("advent.sheetDays", j.days);
+        }
+      })
+      .catch(() => { /* кесте ашылмаса — content.js немесе соңғы сақталған нұсқа */ })
+      .finally(() => clearTimeout(timer));
+  }
+
+  function postSheet(payload) {
+    return fetch(SHEET_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload),
+    })
+      .then((r) => r.json())
+      .then((j) => {
+        if (!j || !j.ok) throw new Error("not ok");
+        return j;
+      });
+  }
+
+  /* Күніне бір рет: «бұл құрылғы бүгін кірді» (аты жіберілмейді) */
+  function trackVisit() {
+    if (!SHEET_URL) return;
+    const today = isoDay(new Date());
+    if (store.get("advent.visitSent", "") === today) return;
+    let id = store.get("advent.device", "");
+    if (typeof id !== "string" || !id) {
+      id = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+      store.set("advent.device", id);
+    }
+    store.set("advent.visitSent", today);
+    postSheet({ type: "visit", device: id }).catch(() => store.remove("advent.visitSent"));
+  }
+
+  /* Аяз Атаға хат */
+  function initReply() {
+    if (!SHEET_URL) return;
+    const modal = $("replyModal");
+    const text = $("replyText");
+    const count = $("replyCount");
+    const status = $("replyStatus");
+    const send = $("replySend");
+    const MAX_PER_DAY = 3;
+
+    function setStatus(msg, kind) {
+      status.textContent = msg;
+      status.className = "reply-status" + (kind ? " is-" + kind : "");
+    }
+
+    $("letterReplyBtn").hidden = false;
+    $("letterReplyBtn").addEventListener("click", () => {
+      $("replyName").textContent = currentName();
+      setStatus("", "");
+      if (typeof modal.showModal === "function") modal.showModal();
+      else modal.setAttribute("open", "");
+      setTimeout(() => text.focus(), 60);
+    });
+    text.addEventListener("input", () => (count.textContent = text.value.length + " / 600"));
+    $("replyClose").addEventListener("click", () => modal.close());
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) modal.close();
+    });
+
+    $("replyForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const msg = text.value.trim();
+      if (msg.length < 3) {
+        setStatus("Алдымен хатыңды жазшы 🙂", "error");
+        text.focus();
+        return;
+      }
+      const today = isoDay(new Date());
+      const sent = store.get("advent.lettersSent", {}) || {};
+      const sentToday = sent.day === today ? +sent.n || 0 : 0;
+      if (sentToday >= MAX_PER_DAY) {
+        setStatus("Бүгін Аяз Атаға " + MAX_PER_DAY + " хат жібердің. Ертең тағы жаза аласың! ❄️", "error");
+        return;
+      }
+
+      send.disabled = true;
+      setStatus("Хат жолға шықты… 🦌", "");
+      postSheet({ type: "letter", name: currentName(), text: msg })
+        .then(() => {
+          store.set("advent.lettersSent", { day: today, n: sentToday + 1 });
+          text.value = "";
+          count.textContent = "0 / 600";
+          setStatus("Хатың Аяз Атаға жетті! Ол міндетті түрде оқиды 🎅✨", "ok");
+          setTimeout(() => modal.open && modal.close(), 2800);
+        })
+        .catch(() => setStatus("Хат жетпей қалды 😔 Интернетті тексеріп, қайта жіберіп көр.", "error"))
+        .finally(() => (send.disabled = false));
+    });
   }
 
   /* ==========================================================================
@@ -825,6 +1140,7 @@
      Бастау
      ========================================================================== */
   initTheme();
+  loadSheet();
   makeStars();
   startSnow();
   initLogin();
